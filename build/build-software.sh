@@ -97,6 +97,9 @@ mkdir -p "$R" "$P"
 cp "$RACK/Rack" "$RACK/libRack.so" "$R/"
 strip -s "$R/Rack" "$R/libRack.so"
 cp -R "$RACK/res" "$RACK/translations" "$R/"
+# The VCV logo may not be used in derivative works. Rack only uses it as an app icon on
+# desktops, which Vessel doesn't show.
+rm -f "$R/res/icon.png"
 cp "$RACK/cacert.pem" "$RACK/Core.json" "$RACK/LICENSE.md" "$RACK/LICENSE-GPLv3.txt" "$RACK/LICENSE-dist.md" "$R/"
 
 # ---------------------------------------------------------------------------
@@ -153,7 +156,7 @@ cp "$ROOT/CREDITS.md" "$ROOT/LICENSE" "$STAGE/opt/vessel/"
 	echo "Vessel build $BUILD_ID, Rack $RACK_VERSION"
 	for f in "$P"/*.vcvplugin; do basename "$f"; done
 } > "$OUT/vessel-software.txt"
-tar -C "$STAGE" --owner=0 --group=0 -cf "$OUT/vessel-software.tar" opt
+tar -C "$STAGE" --owner=0 --group=0 --mode=go-w -cf "$OUT/vessel-software.tar" opt
 cat "$OUT/vessel-software.txt"
 echo "Wrote $OUT/vessel-software.tar"
 if [ ${#failed[@]} -gt 0 ]; then

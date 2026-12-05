@@ -101,7 +101,7 @@ printf '#!/bin/sh\nexit 101\n' > "$MNT/usr/sbin/policy-rc.d"
 chmod 755 "$MNT/usr/sbin/policy-rc.d"
 
 step "Adding Vessel"
-tar -xf "$SOFTWARE" -C "$MNT" --no-same-owner
+tar -xf "$SOFTWARE" -C "$MNT" --no-same-owner --no-overwrite-dir
 # System files. --no-overwrite-dir keeps the image's own directories (/etc, /opt) as they are.
 tar -C "$ROOT/system/rootfs" -c --owner=0 --group=0 --mode=go-w etc opt |
 	tar -C "$MNT" -x --no-overwrite-dir
