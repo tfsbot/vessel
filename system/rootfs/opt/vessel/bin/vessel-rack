@@ -1,0 +1,96 @@
+#!/bin/bash
+# Vessel: runs VCV Rack on its own screen, which only VNC can see, and keeps it running.
+#
+# Started by the desktop session (~/.config/labwc/autostart). The touchscreen shows the
+# Touch Panel page instead (vessel-touch). Logs are in ~/.config/vessel/.
+set -u
+VESSEL=/opt/vessel
+CONF="$HOME/.config/vessel"
+USER_DIR="$HOME/.local/share/Rack2"
+source /etc/vessel/vessel.conf
+[ -f "$CONF/vessel.conf" ] && source "$CONF/vessel.conf"
+
+mkdir -p "$CONF" "$USER_DIR"
+LOG="$CONF/vessel-rack.log"
+[ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 1000000 ] && mv -f "$LOG" "$LOG.old"
+exec >>"$LOG" 2>&1
+exec 9>"$CONF/vessel-rack.lock"
+if ! flock -n 9; then
+	echo "$(date) already running"
+	exit 0
+fi
+echo "=== $(date) starting"
+
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+# Never draw on the touchscreen's session
+unset WAYLAND_DISPLAY DISPLAY WAYLAND_SOCKET
+
+"$VESSEL/bin/vessel-vnc-password" --init
+
+# Rack loads plugins only from the user's folder. Copy the image's plugin packages there
+# on first start, and again after an update brings new ones; Rack unpacks them itself.
+sync_plugins() {
+	local id dest="$USER_DIR/plugins-lin-arm64"
+	id=$(cat "$VESSEL/plugins/BUILD_ID" 2>/dev/null) || return 0
+	[ "$(cat "$USER_DIR/vessel-plugins-build" 2>/dev/null)" = "$id" ] && return 0
+	mkdir -p "$dest"
+	if cp -f "$VESSEL"/plugins/*.vcvplugin "$dest"/; then
+		echo "$id" > "$USER_DIR/vessel-plugins-build"
+		echo "$(date) installed the plugins from image build $id"
+	fi
+}
+sync_plugins
+
+# Rack's screen: TigerVNC's X server, which has a VNC server built in. On Pi OS the name
+# Xvnc belongs to RealVNC's server, which takes different options, so use Xtigervnc.
+DISP_NUM=7
+export DISPLAY=":$DISP_NUM"
+if [ -e "/tmp/.X$DISP_NUM-lock" ] && ! pgrep -f "Xtigervnc :$DISP_NUM" >/dev/null; then
+	rm -f "/tmp/.X$DISP_NUM-lock" "/tmp/.X11-unix/X$DISP_NUM"
+fi
+pkill -f "Xtigervnc :$DISP_NUM" 2>/dev/null && sleep 0.5
+Xtigervnc ":$DISP_NUM" -geometry "$VNC_RESOLUTION" -depth 24 -rfbport "$VNC_PORT" \
+	-SecurityTypes VncAuth -PasswordFile "$CONF/vncpasswd" -AlwaysShared \
+	-desktop "Vessel ($(hostname))" >"$CONF/xvnc.log" 2>&1 &
+for _ in $(seq 50); do
+	[ -S "/tmp/.X11-unix/X$DISP_NUM" ] && break
+	sleep 0.2
+done
+if [ ! -S "/tmp/.X11-unix/X$DISP_NUM" ]; then
+	echo "$(date) the VNC screen did not start, see $CONF/xvnc.log"
+	exit 1
+fi
+# A minimal window manager: Rack fills the screen, no title bar
+matchbox-window-manager -use_titlebar no -use_cursor yes >/dev/null 2>&1 &
+
+# Pulling the rig's power looks like a crash to Rack. Don't stop at startup to ask whether
+# to clear the patch (on a screen nobody may be watching): reload the autosave.
+export RACK_CRASH_PROMPT=0
+
+# An instrument shouldn't stay dead: restart Rack whenever it exits, including after
+# File > Quit. If it crashes 3 times within 2 minutes, the autosaved patch is probably
+# what crashes it: set it aside (kept as autosave-crashed-*) and start with a new patch.
+cd "$RACK_DIR" || exit 1
+crashes=()
+while true; do
+	echo "$(date) starting Rack"
+	./Rack $RACK_ARGS >"$CONF/rack-stdout.log" 2>&1
+	code=$?
+	echo "$(date) Rack exited with code $code"
+	if [ $code -ne 0 ]; then
+		now=$(date +%s)
+		cp -f "$USER_DIR/log.txt" "$USER_DIR/log-crash-$(date +%Y%m%d-%H%M%S).txt" 2>/dev/null
+		ls -1t "$USER_DIR"/log-crash-*.txt 2>/dev/null | tail -n +11 | xargs -r rm -f
+		recent=()
+		for t in "${crashes[@]}"; do
+			(( now - t < 120 )) && recent+=("$t")
+		done
+		crashes=("${recent[@]}" "$now")
+		if (( ${#crashes[@]} >= 3 )) && [ -d "$USER_DIR/autosave" ]; then
+			mv "$USER_DIR/autosave" "$USER_DIR/autosave-crashed-$(date +%Y%m%d-%H%M%S)"
+			echo "$(date) crashed 3 times in 2 minutes: set the autosaved patch aside"
+			crashes=()
+		fi
+	fi
+	sleep 2
+done

@@ -1,0 +1,8 @@
+# Vessel: the Raspberry Pi Touch Display 2 is a portrait panel; turn it landscape to fit a
+# Eurorack case. To turn it the other way, change 90 to 270 and reboot.
+profile {
+	output DSI-2 enable scale 1.000000 mode 720x1280@60.011 position 0,0 transform 90
+}
+profile {
+	output DSI-1 enable scale 1.000000 mode 720x1280@60.011 position 0,0 transform 90
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rack Touch</title>
+<style>
+  :root { --bg:#111317; --panel:#1b1f26; --line:#2a303b; --text:#e6e9ef; --muted:#8a93a3; --gap:6px; }
+  * { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action:none; }
+  #app { position:absolute; inset:0; display:flex; flex-direction:column; }
+  #stage { position:relative; flex:1; margin:var(--gap); }
+  #tabs { display:none; gap:var(--gap); padding:0 var(--gap) var(--gap); height:12vh; max-height:56px; min-height:36px; }
+  #tabs.show { display:flex; }
+  .tab { flex:1; display:flex; align-items:center; justify-content:center; border-radius:8px; background:var(--panel);
+    color:var(--muted); font-weight:600; font-size:clamp(12px, 3.2vmin, 18px); border:1px solid var(--line); }
+  .tab.on { background:#2b3a55; color:var(--text); border-color:#47608c; }
+
+  .ctl { position:absolute; border-radius:10px; background:var(--panel); border:1px solid var(--line); overflow:hidden; }
+  .ctl.unmapped { opacity:.45; }
+  .lbl { position:absolute; left:8px; right:8px; top:6px; font-size:clamp(11px, 2.8vmin, 16px); font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; z-index:2; }
+  .val { position:absolute; left:8px; right:8px; bottom:6px; font-size:clamp(10px, 2.4vmin, 14px); color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; z-index:2; font-variant-numeric:tabular-nums; }
+  .fill { position:absolute; left:0; bottom:0; background:var(--c); opacity:.85; pointer-events:none; }
+  .fader.h .fill { top:0; }
+  .fader.v .fill { right:0; }
+  .fader .val, .fader .lbl { color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.8); }
+  .fader .line { position:absolute; background:#fff; opacity:.9; pointer-events:none; }
+  .fader.v .line { left:0; right:0; height:3px; }
+  .fader.h .line { top:0; bottom:0; width:3px; }
+  .button, .toggle { display:flex; align-items:center; justify-content:center; }
+  .button .lbl, .toggle .lbl { position:static; text-align:center; font-size:clamp(13px, 3.6vmin, 22px); }
+  .button.on, .toggle.on { background:var(--c); border-color:var(--c); }
+  .button.on .lbl, .toggle.on .lbl { color:#fff; }
+  .toggle .val, .button .val { text-align:center; }
+  .knob svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .xy .dot { position:absolute; width:28px; height:28px; margin:-14px 0 0 -14px; border-radius:50%; background:var(--c);
+    box-shadow:0 0 0 3px rgba(255,255,255,.85); pointer-events:none; z-index:1; }
+  .xy .cross { position:absolute; background:var(--c); opacity:.35; pointer-events:none; }
+  .ctl.active { border-color:#fff; }
+
+  #overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px;
+    background:rgba(10,12,15,.92); z-index:10; font-size:clamp(14px, 4vmin, 22px); color:var(--muted); text-align:center; padding:20px; }
+  #overlay.hide { display:none; }
+  #empty { position:absolute; inset:0; display:none; align-items:center; justify-content:center; color:var(--muted);
+    text-align:center; padding:24px; font-size:clamp(13px, 3.5vmin, 20px); line-height:1.4; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"><div id="empty">This page is empty.<br>Add controls in the Touch Panel module in VCV Rack (right-click its editor).</div></div>
+  <div id="tabs"></div>
+</div>
+<div id="overlay"><div>Connecting to VCV Rack…</div><div style="font-size:.7em">Waiting for the Touch Panel module</div></div>
+
+<script>
+"use strict";
+const stage = document.getElementById("stage");
+const tabsEl = document.getElementById("tabs");
+const overlay = document.getElementById("overlay");
+const emptyEl = document.getElementById("empty");
+
+let layout = null;
+let page = Number(localStorage.getItem("rt_page") || 0);
+const values = new Map();   // handle -> {v, text}
+const views = [];           // rendered controls on the current page
+let ws = null;
+const pending = new Map();  // handle -> value waiting to be sent
+const touching = new Map(); // handle -> number of fingers on it (server echoes are ignored while touched)
+let flushScheduled = false;
+
+// ---------------------------------------------------------------- networking
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => overlay.classList.add("hide");
+  ws.onclose = () => { overlay.classList.remove("hide"); setTimeout(connect, 1000); };
+  ws.onerror = () => ws.close();
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch { return; }
+    if (m.t === "layout") { layout = m; render(); }
+    else if (m.t === "values") {
+      for (const [h, v, text] of m.v) {
+        const cur = values.get(h);
+        values.set(h, {v: touching.get(h) && cur ? cur.v : v, text});
+      }
+      for (const view of views) view.update(false);
+    }
+  };
+}
+
+function send(handle, v) {
+  if (handle < 0) return;
+  v = Math.min(1, Math.max(0, v));
+  const cur = values.get(handle) || {v: 0, text: ""};
+  values.set(handle, {v, text: cur.text});
+  pending.set(handle, v);
+  if (!flushScheduled) { flushScheduled = true; requestAnimationFrame(flush); }
+}
+function sendNow(handle, v) { send(handle, v); flush(); }
+function flush() {
+  flushScheduled = false;
+  if (!ws || ws.readyState !== 1 || pending.size === 0) { pending.clear(); return; }
+  const parts = [];
+  for (const [h, v] of pending) parts.push(`s ${h} ${v.toFixed(5)}`);
+  pending.clear();
+  ws.send(parts.join(";"));
+}
+
+// ---------------------------------------------------------------- layout
+function render() {
+  stage.querySelectorAll(".ctl").forEach(e => e.remove());
+  views.length = 0;
+  const pages = layout.pages && layout.pages.length ? layout.pages : ["Page 1"];
+  if (page >= pages.length) page = 0;
+
+  tabsEl.innerHTML = "";
+  tabsEl.classList.toggle("show", pages.length > 1);
+  pages.forEach((name, i) => {
+    const t = document.createElement("div");
+    t.className = "tab" + (i === page ? " on" : "");
+    t.textContent = name;
+    t.addEventListener("pointerdown", () => { page = i; localStorage.setItem("rt_page", i); render(); });
+    tabsEl.appendChild(t);
+  });
+
+  const onPage = layout.controls.filter(c => c.page === page);
+  emptyEl.style.display = onPage.length ? "none" : "flex";
+  for (const c of onPage) views.push(makeControl(c));
+  place();
+}
+
+function place() {
+  if (!layout) return;
+  const W = stage.clientWidth, H = stage.clientHeight, g = 6;
+  const cw = (W + g) / layout.cols, ch = (H + g) / layout.rows;
+  for (const view of views) {
+    const c = view.c, el = view.el;
+    el.style.left = (c.x * cw) + "px";
+    el.style.top = (c.y * ch) + "px";
+    el.style.width = (c.w * cw - g) + "px";
+    el.style.height = (c.h * ch - g) + "px";
+    view.update(true);
+  }
+}
+window.addEventListener("resize", place);
+
+function el(tag, cls, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+const val = h => (values.get(h) || {v: 0}).v;
+const txt = h => (values.get(h) || {text: ""}).text;
+
+function makeControl(c) {
+  const root = el("div", "ctl " + c.type, stage);
+  root.style.setProperty("--c", c.color);
+  const maps = c.maps || [];
+  const h0 = maps[0] ? maps[0].h : -1, h1 = maps[1] ? maps[1].h : -1;
+  if (h0 < 0 && h1 < 0) root.classList.add("unmapped");
+  const lbl = el("div", "lbl", root); lbl.textContent = c.label || (maps[0] && maps[0].name) || "";
+  const vtx = el("div", "val", root);
+  const view = { c, el: root, active: false, update() {} };
+  const pointers = new Set();
+  const hold = d => [h0, h1].forEach(h => { if (h >= 0) touching.set(h, Math.max(0, (touching.get(h) || 0) + d)); });
+  const capture = (e, fn) => {
+    root.addEventListener("pointerdown", ev => { hold(1); root.setPointerCapture(ev.pointerId); pointers.add(ev.pointerId); view.active = true; root.classList.add("active"); fn.down && fn.down(ev); ev.preventDefault(); });
+    root.addEventListener("pointermove", ev => { if (pointers.has(ev.pointerId)) fn.move && fn.move(ev); });
+    const up = ev => { if (!pointers.delete(ev.pointerId)) return; if (!pointers.size) { view.active = false; root.classList.remove("active"); } fn.up && fn.up(ev); setTimeout(() => hold(-1), 300); };
+    root.addEventListener("pointerup", up); root.addEventListener("pointercancel", up);
+  };
+  const rect = () => root.getBoundingClientRect();
+
+  if (c.type === "fader") {
+    const fill = el("div", "fill", root), line = el("div", "line", root);
+    const vertical = () => rect().height >= rect().width;
+    const fromPointer = ev => { const r = rect(); return vertical() ? 1 - (ev.clientY - r.top) / r.height : (ev.clientX - r.left) / r.width; };
+    capture(null, { down: ev => send(h0, fromPointer(ev)), move: ev => send(h0, fromPointer(ev)) });
+    view.update = () => {
+      const v = val(h0), vert = vertical();
+      root.classList.toggle("v", vert); root.classList.toggle("h", !vert);
+      if (vert) { fill.style.height = (v * 100) + "%"; fill.style.width = ""; line.style.bottom = `calc(${v * 100}% - 1.5px)`; line.style.left = ""; }
+      else { fill.style.width = (v * 100) + "%"; fill.style.height = ""; line.style.left = `calc(${v * 100}% - 1.5px)`; line.style.bottom = ""; }
+      vtx.textContent = txt(h0);
+    };
+  }
+  else if (c.type === "knob") {
+    root.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 100 100"><path class="trk" fill="none" stroke="#2e3542" stroke-width="9" stroke-linecap="round"/><path class="arc" fill="none" stroke="${c.color}" stroke-width="9" stroke-linecap="round"/><line class="ptr" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`);
+    const svg = root.querySelector("svg"), trk = svg.querySelector(".trk"), arc = svg.querySelector(".arc"), ptr = svg.querySelector(".ptr");
+    let startV = 0, startX = 0, startY = 0;
+    capture(null, {
+      down: ev => { startV = val(h0); startX = ev.clientX; startY = ev.clientY; },
+      move: ev => { const r = rect(); const span = Math.max(120, Math.min(r.width, r.height) * 1.6);
+        send(h0, startV + ((startY - ev.clientY) + (ev.clientX - startX)) / span); }
+    });
+    const pt = (a, rad) => [50 + rad * Math.cos(a), 50 + rad * Math.sin(a)];
+    const arcPath = (a0, a1, rad) => { const [x0, y0] = pt(a0, rad), [x1, y1] = pt(a1, rad); const large = (a1 - a0) > Math.PI ? 1 : 0; return `M${x0} ${y0} A${rad} ${rad} 0 ${large} 1 ${x1} ${y1}`; };
+    view.update = () => {
+      const r = rect(), s = Math.min(r.width, r.height - 40);
+      svg.setAttribute("viewBox", `${50 - 50 * r.width / s} ${50 - 50 * (r.height) / s} ${100 * r.width / s} ${100 * r.height / s}`);
+      const A0 = Math.PI * 0.75, A1 = Math.PI * 2.25, v = val(h0), a = A0 + (A1 - A0) * v, rad = 34;
+      trk.setAttribute("d", arcPath(A0, A1, rad));
+      arc.setAttribute("d", v > 0.001 ? arcPath(A0, a, rad) : "");
+      const [px, py] = pt(a, rad - 14), [qx, qy] = pt(a, rad - 30);
+      ptr.setAttribute("x1", qx); ptr.setAttribute("y1", qy); ptr.setAttribute("x2", px); ptr.setAttribute("y2", py);
+      vtx.textContent = txt(h0);
+    };
+  }
+  else if (c.type === "button") {
+    capture(null, { down: () => sendNow(h0, 1), up: () => sendNow(h0, 0) });
+    view.update = () => { root.classList.toggle("on", view.active || val(h0) >= 0.5); vtx.textContent = ""; };
+  }
+  else if (c.type === "toggle") {
+    capture(null, { down: () => { sendNow(h0, val(h0) >= 0.5 ? 0 : 1); view.update(); } });
+    view.update = () => { root.classList.toggle("on", val(h0) >= 0.5); vtx.textContent = txt(h0); };
+  }
+  else if (c.type === "xy") {
+    const cx = el("div", "cross", root), cy = el("div", "cross", root), dot = el("div", "dot", root);
+    const fromPointer = ev => { const r = rect(); send(h0, (ev.clientX - r.left) / r.width); send(h1, 1 - (ev.clientY - r.top) / r.height); };
+    capture(null, { down: fromPointer, move: fromPointer });
+    view.update = () => {
+      const x = val(h0), y = val(h1);
+      dot.style.left = (x * 100) + "%"; dot.style.top = ((1 - y) * 100) + "%";
+      Object.assign(cx.style, { left: (x * 100) + "%", top: 0, bottom: 0, width: "2px" });
+      Object.assign(cy.style, { top: ((1 - y) * 100) + "%", left: 0, right: 0, height: "2px" });
+      vtx.textContent = [txt(h0), txt(h1)].filter(Boolean).join("  ·  ");
+    };
+  }
+  return view;
+}
+
+document.addEventListener("contextmenu", e => e.preventDefault());
+connect();
+</script>
+</body>
+</html>

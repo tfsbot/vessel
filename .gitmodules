@@ -1,0 +1,4 @@
+[submodule "rack"]
+	path = rack
+	url = https://github.com/tfsbot/Rack.git
+	branch = pi-vessel

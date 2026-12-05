@@ -1,0 +1,49 @@
+#!/bin/bash
+# Vessel: shows the Touch Panel page full screen on the touchscreen.
+#
+# Until a Touch Panel module in the patch is serving that page, the screen shows a welcome
+# page with how to connect to Rack over VNC. It switches by itself once the page is up.
+set -u
+VESSEL=/opt/vessel
+CONF="$HOME/.config/vessel"
+source /etc/vessel/vessel.conf
+[ -f "$CONF/vessel.conf" ] && source "$CONF/vessel.conf"
+
+mkdir -p "$CONF"
+exec >>"$CONF/vessel-touch.log" 2>&1
+exec 9>"$CONF/vessel-touch.lock"
+flock -n 9 || exit 0
+echo "=== $(date) starting"
+
+"$VESSEL/bin/vessel-vnc-password" --init
+
+# The welcome page is a local file, so it can't look things up itself: rewrite it every
+# few seconds with the current address and password (the page reloads to pick them up).
+write_welcome() {
+	local addr pw tmp
+	addr=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^[0-9]+\.' | head -2 | paste -sd ' ')
+	pw=$(cat "$CONF/vnc-password" 2>/dev/null)
+	tmp="$CONF/welcome.html.new"
+	sed -e "s|@HOST@|$(hostname).local|g" -e "s|@ADDRESSES@|${addr:-not connected yet}|g" \
+		-e "s|@PASSWORD@|${pw}|g" -e "s|@VNC_PORT@|$VNC_PORT|g" -e "s|@TOUCH_PORT@|$TOUCH_PORT|g" \
+		"$VESSEL/share/welcome.html" > "$tmp"
+	if ! cmp -s "$tmp" "$CONF/welcome.html"; then
+		mv -f "$tmp" "$CONF/welcome.html"
+	else
+		rm -f "$tmp"
+	fi
+}
+write_welcome
+( while sleep 5; do write_welcome; done ) &
+
+CHROME="$(command -v chromium-browser || command -v chromium)"
+while true; do
+	"$CHROME" --kiosk "file://$CONF/welcome.html" \
+		--ozone-platform=wayland --touch-events=enabled \
+		--noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
+		--overscroll-history-navigation=0 --disable-pinch --disable-features=TranslateUI \
+		--password-store=basic --user-data-dir="$CONF/chromium" \
+		>/dev/null 2>&1
+	echo "$(date) browser exited, restarting"
+	sleep 2
+done

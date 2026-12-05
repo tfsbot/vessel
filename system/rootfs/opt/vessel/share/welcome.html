@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Vessel welcome page for the touchscreen. vessel-touch fills in the @...@ fields. -->
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Vessel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111317; color: #c9d1dc;
+    font-family: system-ui, sans-serif; overflow: hidden; cursor: none; }
+  body { display: flex; align-items: center; justify-content: center; }
+  main { width: min(92vw, 1100px); display: grid; gap: 3.2vmin; }
+  h1 { margin: 0; font-size: 7vmin; font-weight: 600; color: #fff; letter-spacing: .02em; }
+  h1 span { color: #8fb0ff; }
+  p { margin: 0; font-size: 3.6vmin; line-height: 1.35; }
+  .card { display: grid; grid-template-columns: auto 1fr; gap: 1.6vmin 4vmin; align-items: baseline;
+    background: #1a1e25; border: 1px solid #2b3240; border-radius: 2vmin; padding: 3.5vmin 4.5vmin; }
+  .k { font-size: 3.2vmin; color: #8a93a3; }
+  .v { font-size: 5vmin; color: #fff; font-family: ui-monospace, "DejaVu Sans Mono", monospace; }
+  .v small { font-size: 3.2vmin; color: #8a93a3; font-family: system-ui, sans-serif; }
+  .wait { display: flex; align-items: center; gap: 2vmin; font-size: 2.8vmin; color: #8a93a3; }
+  .s { width: 3vmin; height: 3vmin; border: .5vmin solid #2b3a55; border-top-color: #8fb0ff;
+    border-radius: 50%; animation: r 1s linear infinite; }
+  @keyframes r { to { transform: rotate(360deg) } }
+</style></head>
+<body><main>
+  <h1><span>Vessel</span> is running</h1>
+  <p>To patch, open a VNC viewer on your computer (for example RealVNC Viewer) and connect to Rack:</p>
+  <div class="card">
+    <div class="k">Address</div><div class="v">@HOST@ <small>or @ADDRESSES@ &nbsp;(port @VNC_PORT@)</small></div>
+    <div class="k">Password</div><div class="v">@PASSWORD@</div>
+  </div>
+  <p>Then add the <b>Touch Panel</b> module to your patch to design this screen. It replaces this page as soon as it's in the patch.</p>
+  <div class="wait"><div class="s"></div>Waiting for the Touch Panel module…</div>
+</main>
+<script>
+  // Switch to the touch page as soon as the Touch Panel module serves it.
+  const url = "http://localhost:@TOUCH_PORT@/";
+  async function poll() {
+    try {
+      await fetch(url, { mode: "no-cors", cache: "no-store" });
+      location.replace(url);
+    } catch (e) {
+      setTimeout(poll, 1000);
+    }
+  }
+  poll();
+  // Pick up a new address or password (vessel-touch rewrites this file)
+  setTimeout(() => location.reload(), 15000);
+</script>
+</body></html>

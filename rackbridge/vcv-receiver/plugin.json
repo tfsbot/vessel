@@ -1,0 +1,37 @@
+{
+  "slug": "RackBridge",
+  "name": "RackBridge",
+  "version": "2.0.0",
+  "license": "ISC",
+  "brand": "RackBridge",
+  "author": "Vessel",
+  "authorEmail": "",
+  "authorUrl": "",
+  "pluginUrl": "https://github.com/tfsbot/vessel",
+  "manualUrl": "https://github.com/tfsbot/vessel/blob/main/rackbridge/README.md",
+  "sourceUrl": "https://github.com/tfsbot/vessel/tree/main/rackbridge",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "Receiver",
+      "name": "RackBridge Receiver",
+      "description": "Receives MIDI and sample-accurate clock/transport from the RackBridge Send VST3 in Ableton Live over the network.",
+      "tags": [
+        "External",
+        "MIDI",
+        "Clock generator",
+        "Polyphonic"
+      ]
+    },
+    {
+      "slug": "TouchPanel",
+      "name": "Touch Panel",
+      "description": "Design a touchscreen performance page (faders, knobs, buttons, toggles, XY pads) mapped to any module's controls, served to the Pi's touch display.",
+      "tags": [
+        "Controller",
+        "External"
+      ]
+    }
+  ]
+}

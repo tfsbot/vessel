@@ -1,0 +1,146 @@
+# Vessel
+
+**VCV Rack, living in your Eurorack case.**
+
+Vessel turns a Raspberry Pi 5 into a Eurorack instrument that runs [VCV Rack](https://vcvrack.com/):
+
+- **Patch from your computer.** Rack runs on the Pi; you see and edit it over the network with a VNC viewer, without unscrewing anything from your case.
+- **Play from a touchscreen.** You design a page of faders, knobs, buttons and XY pads, map them to any knob in your patch, and play them on a touchscreen mounted in the case.
+- **Real voltages.** With an Expert Sleepers ES-8, Rack's cables go straight to jacks in your case: audio, CV, gates and clocks, in both directions.
+- **MIDI and clock from Ableton Live.** The RackBridge Send plugin streams notes, tempo and transport from Ableton to the Pi over your network, sample-accurately.
+- **Built to survive a gig.** It starts by itself when powered on, reloads your patch after a power cut, and restarts Rack if it ever crashes.
+
+Vessel is free and open source. It's not made by or affiliated with VCV.
+
+---
+
+## What you need
+
+| | |
+|---|---|
+| **Raspberry Pi 5** | 4 GB or 8 GB |
+| **Power supply** | The official Raspberry Pi 27 W USB-C supply (5 V / 5 A). Phone chargers aren't enough. To power the Pi from your case, see [docs/HARDWARE.md](docs/HARDWARE.md). |
+| **microSD card** | 16 GB or larger, a fast one (A2) |
+| **Audio interface** | An [Expert Sleepers ES-8](https://www.expert-sleepers.co.uk/es8.html), which has its own Rack module. Any class-compliant USB audio interface works through Rack's Audio modules; for CV it needs DC-coupled outputs. |
+| **Touchscreen** (optional) | Raspberry Pi Touch Display 2 (5" or 7"). Vessel turns it landscape. |
+| **A computer** | On the same network, with a VNC viewer such as [RealVNC Viewer](https://www.realvnc.com/en/connect/download/viewer/) (free). Ableton Live is optional. |
+
+## Install
+
+1. Install [Raspberry Pi Imager](https://www.raspberrypi.com/software/) on your computer.
+2. Add Vessel to Imager's list. In Imager, open **App Options**, set **Content Repository** to a custom URL, and enter:
+   ```
+   https://github.com/tfsbot/vessel/releases/latest/download/os_list.json
+   ```
+   (Or download `vessel-<version>.img.xz` from the [latest release](https://github.com/tfsbot/vessel/releases/latest), and choose **Use custom** as the operating system in Imager.)
+3. Choose **Raspberry Pi 5** as the device and **Vessel** as the operating system, then pick your SD card.
+4. **When Imager asks to customize the OS, say yes**, and set:
+   - **Hostname:** for example `vessel`. You'll connect to `vessel.local`.
+   - **Username and password:** for the Pi itself.
+   - **Wi-Fi:** your network and country. Not needed if you use an Ethernet cable, which is also more reliable for Ableton timing.
+   - **SSH:** optional, for advanced settings.
+5. Write the card, put it in the Pi, connect the ES-8 and the screen, and power it on.
+
+The first start takes a few minutes. When it's ready, the touchscreen shows a welcome page with the Pi's address and a **VNC password**.
+
+## Patch over VNC
+
+1. Open your VNC viewer and connect to the address on the welcome page (for example `vessel.local`).
+2. Enter the VNC password from the welcome page.
+3. You'll see Rack, full screen. Patch as usual.
+
+Rack's screen is drawn by the Pi's CPU, so keep it at the default 30 frames per second (**View → Frame rate**). Rack keeps running when you close the viewer.
+
+To choose your own VNC password, connect with SSH and run `vessel-vnc-password`.
+
+## The ES-8
+
+New patches start with the **ES-8** module, which finds the ES-8 by itself:
+
+- Its **8 inputs** go to the ES-8's 8 outputs.
+- The ES-8's **4 inputs** come out of its 4 outputs.
+- 10 V in Rack is 10 V at the jack.
+
+The light is green while audio is flowing. If you unplug the ES-8 and plug it back in, the module reconnects.
+
+Another interface? Use Rack's **Audio-8** or **Audio-16** module and pick the device from its menu.
+
+## Design the touchscreen
+
+1. Add the **Touch Panel** module (RackBridge) to your patch. Use one per patch. The touchscreen switches from the welcome page to your touch page.
+2. On the module's grid:
+
+   | Do this | To |
+   |---|---|
+   | Double-click an empty cell | Add a fader there |
+   | Right-click an empty cell | Add a fader, knob, button, toggle or XY pad there |
+   | Drag a control | Move it |
+   | Drag a selected control's corner | Resize it |
+   | Right-click a control | Rename, map, change type or color, move to another page, duplicate, delete |
+   | ◀ ▶ in the header | Switch pages, or add, rename or delete pages |
+
+3. **Map a control:** right-click it, choose **Learn**, then turn any knob in the patch.
+4. **Set the screen size:** right-click the module and choose **Screen → 1280 × 720 landscape (Touch Display 2)**.
+
+The layout is saved with your patch. Phones and tablets can open the same page at `http://vessel.local:9080`.
+
+## MIDI and clock from Ableton Live (Windows)
+
+1. Download **RackBridgeSend-vst3-windows.zip** from the [latest release](https://github.com/tfsbot/vessel/releases/latest).
+2. Unzip it, and copy the **RackBridgeSend.vst3** folder to `C:\Program Files\Common Files\VST3\`.
+3. Rescan plug-ins in Ableton (**Preferences → Plug-ins → Rescan**).
+4. Put **RackBridge Send** on a MIDI track as its instrument.
+5. Add **RackBridge Receiver** in Rack. New patches already have one. Its **LNK** light comes on within a second.
+
+The Receiver gives you:
+- Polyphonic V/OCT, gate, velocity and retrigger
+- Pitch wheel, mod wheel and aftertouch
+- A steady clock locked to Ableton's tempo, with run, bar and reset signals
+
+Timing tips and every option are in [rackbridge/README.md](rackbridge/README.md).
+
+## Settings
+
+| To | Do this |
+|---|---|
+| Change the VNC password | SSH in, run `vessel-vnc-password` |
+| See the VNC password | SSH in, run `vessel-vnc-password --show`. It's also on the welcome page whenever no Touch Panel is in the patch. |
+| Flip the touchscreen the other way | In `~/.config/kanshi/config`, change `transform 90` to `transform 270`, then reboot |
+| Change the VNC screen size | Copy the `VNC_RESOLUTION` line from `/etc/vessel/vessel.conf` to `~/.config/vessel/vessel.conf`, change it, then reboot |
+| Look at logs | `~/.config/vessel/` and `~/.local/share/Rack2/log.txt` |
+
+## Plugins
+
+Vessel includes Rack's VCV Free modules and these open-source plugins:
+
+- Audible Instruments
+- Befaco
+- Bogaudio
+- Valley
+- Impromptu
+- JW-Modules
+- Count Modula
+- ML Modules
+- MindMeld
+- Voxglitch
+- Geodesics
+- Amalgamated Harmonics
+- cf
+- Bidoo
+- HetrickCV
+- Frozen Wasteland
+- PackOne
+
+Rack's plugin Library can't install plugins on the Pi, because the VCV Library has no builds for the Pi's processor. To add an open-source plugin, add it to [plugins.txt](plugins.txt) and build Vessel yourself ([docs/BUILDING.md](docs/BUILDING.md)). Commercial plugins only work once their developers release a Linux ARM64 build.
+
+## Known issues
+
+- Changing the ES-8 module's sample rate has, once, made Rack crash. If it happens, Rack restarts by itself within a few seconds with your patch.
+- Over Wi-Fi, RackBridge timing depends on your network; use Ethernet for tight timing.
+- If you turn on VNC in `raspi-config`, Pi OS's own VNC server takes the port that Rack's screen uses. Leave it off.
+
+## Credits and license
+
+Vessel stands on VCV Rack and the work of many plugin developers. See [CREDITS.md](CREDITS.md).
+
+Vessel is free to share, but don't sell it or anything that includes it: Rack's and most plugins' graphics are licensed for non-commercial use only. "VCV" and the VCV logo are trademarks of VCV.

@@ -1,0 +1,4 @@
+# Build output and caches (see docs/BUILDING.md)
+/work/
+/out/
+/cache/

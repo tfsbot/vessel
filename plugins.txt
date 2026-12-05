@@ -1,0 +1,27 @@
+# Open-source Rack plugins built into the Vessel image.
+#
+# The VCV Library has no builds for 64-bit ARM Linux, so every plugin is compiled from
+# source. The commits are the ones the VCV Library built for its current releases
+# (github.com/VCVRack/library, repos/<slug>), so the modules match what Rack users
+# elsewhere have. To add a plugin, add a line and check its license (CREDITS.md).
+# Closed-source plugins can't be included: only their developers can build them for ARM.
+#
+# slug               git repository                                        commit or tag
+Fundamental          https://github.com/VCVRack/Fundamental                v2.6.4
+AudibleInstruments   https://github.com/VCVRack/AudibleInstruments         a15554e33721c2f8f65bb6b0f59588307fb6e625
+Befaco               https://github.com/VCVRack/Befaco                     637e42c1589d212ff70eee1ffa35236e72ac78c6
+Bogaudio             https://github.com/bogaudio/BogaudioModules           656eaae458e045602dc974bae82e15a11e104958
+Valley               https://github.com/ValleyAudio/ValleyRackFree         86f02e431136a7f5c96a872b99b7115b7e133e05
+ImpromptuModular     https://github.com/MarcBoule/ImpromptuModular         5ba4ccd49cd657d04bb73b9143daa7ab490baf2b
+JW-Modules           https://github.com/jeremywen/JW-Modules               dc7e79df25f10d4ce8d48154188a130fe8c1f8b7
+CountModula          https://github.com/countmodula/VCVRackPlugins         268e7a92c89436b17a4dffee5a2d89d4f90f7f7f
+ML_modules           https://github.com/martin-lueders/ML_modules          05ac273285dca1da828deca5aba37c0b7df0fbbd
+MindMeldModular      https://github.com/MarcBoule/MindMeldModular          0aa310d55e860acc0a64cc2d1365a7d18494cb83
+voxglitch            https://github.com/clone45/voxglitch                  fc695d21fd4a112f6610181053dc7bcdfdcd7be8
+Geodesics            https://github.com/MarcBoule/Geodesics                1fd26f2f27a2077868a9c78582efb5c650bd1519
+AmalgamatedHarmonics https://github.com/jhoar/AmalgamatedHarmonics         bf74c2b7674c610cfc57421157d814c98bd92438
+cf                   https://github.com/cfoulc/cf                          f037bcab20d92f4734437a1aad877499e7d1fe46
+Bidoo                https://github.com/sebastien-bouffier/Bidoo           e097eb98c6a08b7abd9a55232827138c0cff275b
+HetrickCV            https://github.com/mhetrick/hetrickcv                 ad0b04c7d7aa0087dbffb9fae32ac98a4b5621fe
+FrozenWasteland      https://github.com/almostEric/FrozenWasteland         35ca005f2b134f494337ca56c34c3583b2152639
+Stoermelder-P1       https://github.com/stoermelder/vcvrack-packone        6a331aee7fd32ff349deb8bb2f511f7a0357a33e

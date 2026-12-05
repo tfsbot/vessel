@@ -1,0 +1,4 @@
+# Vessel: the touchscreen shows the Touch Panel page, and Rack runs on its own screen that
+# only VNC can see. Because this file exists, Pi OS's desktop and taskbar don't start.
+/opt/vessel/bin/vessel-rack &
+/opt/vessel/bin/vessel-touch &

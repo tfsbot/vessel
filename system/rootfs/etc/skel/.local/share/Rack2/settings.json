@@ -1,0 +1,8 @@
+{
+  "allowCursorLock": false,
+  "threadCount": 1,
+  "frameRateLimit": 30.0,
+  "autoCheckUpdates": false,
+  "showTipsOnLaunch": false,
+  "windowMaximized": true
+}

@@ -1,0 +1,24 @@
+{
+  "version": "@RACK_VERSION@",
+  "zoom": 1.0,
+  "gridOffset": [-1.0, 0.0],
+  "modules": [
+    {
+      "id": 1,
+      "plugin": "Core",
+      "model": "ES8",
+      "version": "@RACK_VERSION@",
+      "params": [],
+      "pos": [0, 0]
+    },
+    {
+      "id": 2,
+      "plugin": "RackBridge",
+      "model": "Receiver",
+      "version": "@RACKBRIDGE_VERSION@",
+      "params": [],
+      "pos": [11, 0]
+    }
+  ],
+  "cables": []
+}

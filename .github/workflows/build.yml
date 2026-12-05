@@ -1,0 +1,123 @@
+# Builds the Vessel SD card image and the RackBridge VST3, and puts them in a draft GitHub
+# release for you to check and publish.
+#   - Push a tag like v0.1.0 to build that release.
+#   - Or run it by hand (Actions > Build Vessel > Run workflow) for a test build ("dev-N").
+name: Build Vessel
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('dev-{0}', github.run_number) }}
+
+jobs:
+  software:
+    name: Rack, plugins and RackBridge (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Note the Rack commit
+        id: rack
+        run: echo "sha=$(git -C rack rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Compiling the plugins takes hours, so keep the object files between runs. The cache is
+      # only reused for the same Rack commit and plugin list; the sources are then dated in the
+      # past so make treats the cached objects as up to date.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            rack/build
+            rack/dep
+            rack/Rack
+            rack/libRack.so
+            work/plugins
+          key: software-${{ steps.rack.outputs.sha }}-${{ hashFiles('plugins.txt') }}
+      - name: Date the Rack sources in the past
+        run: |
+          git -C rack ls-files -z | (cd rack && xargs -0 touch -c -d 2001-01-01)
+          git -C rack submodule foreach --quiet --recursive 'git ls-files -z | xargs -0 touch -c -d 2001-01-01'
+
+      - name: Build in Debian trixie (what Pi OS is based on)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src -e BUILD_ID="$VERSION" debian:trixie \
+            bash build/build-software.sh --deps
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: software
+          path: |
+            out/vessel-software.tar
+            out/vessel-software.txt
+          retention-days: 1
+
+  vst:
+    name: RackBridge Send VST3 (Windows)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash build/build-vst.sh --deps
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vst
+          path: out/RackBridgeSend-vst3-windows.zip
+          retention-days: 1
+
+  image:
+    name: SD card image and release
+    needs: [software, vst]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space (the image needs about 12 GB)
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache /usr/local/share/boost || true
+          df -h /
+
+      - name: Install image tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q parted xz-utils e2fsprogs
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: software
+          path: out
+
+      - name: Build the image
+        run: sudo DELETE_BASE=1 bash build/make-image.sh "$VERSION"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vst
+          path: out
+
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp assets/vessel-icon.png out/
+          {
+            echo "Vessel $VERSION"
+            echo
+            echo "Flash **vessel-$VERSION.img.xz** with Raspberry Pi Imager (see the README)."
+            echo "For Ableton on Windows, install **RackBridgeSend-vst3-windows.zip**."
+            echo
+            echo '```'
+            cat out/vessel-software.txt
+            echo '```'
+          } > out/notes.md
+          gh release create "$VERSION" --draft --target "$GITHUB_SHA" \
+            --title "Vessel $VERSION" --notes-file out/notes.md \
+            $([ "${{ github.ref_type }}" = tag ] || echo --prerelease) \
+            out/vessel-$VERSION.img.xz out/vessel-$VERSION.img.xz.sha256 out/os_list.json \
+            out/vessel-icon.png out/RackBridgeSend-vst3-windows.zip
