@@ -13,8 +13,9 @@ apt-get install -y --no-install-recommends \
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 
-# Rack must find every library it needs
-if ldd /opt/vessel/rack/Rack /opt/vessel/rack/libRack.so | grep "not found"; then
+# Rack must find every library it needs. Rack looks for libRack.so in the folder it runs
+# from (rpath "."), and vessel-rack starts it there, so check from that folder too.
+if (cd /opt/vessel/rack && ldd ./Rack ./libRack.so) | grep "not found"; then
 	echo "Rack is missing libraries" >&2
 	exit 1
 fi
