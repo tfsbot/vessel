@@ -32,3 +32,7 @@ interface, use Rack's Audio-8 or Audio-16 module.
 
 - Ethernet is best for Ableton timing (RackBridge) and for VNC.
 - Vessel turns Wi-Fi power saving off, which helps a lot on Wi-Fi.
+
+## Mounting it in your case
+
+[`hardware/eurorack-panel`](../hardware/eurorack-panel) has a 3D-printable Eurorack panel for the 5-inch Touch Display 2 with the Pi 5 on its back. It comes in portrait (24 HP; the screen overhangs the 3U row) and landscape (30 HP; it fits inside the row).
