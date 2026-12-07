@@ -65,6 +65,15 @@ The light is green while audio is flowing. If you unplug the ES-8 and plug it ba
 
 Another interface? Use Rack's **Audio-8** or **Audio-16** module and pick the device from its menu.
 
+## No audio interface? Listen in a browser
+
+You can hear Rack on your computer or phone, over the network:
+
+1. In Rack, add an **Audio 2** module (or use any Audio module). From its menu choose the **PulseAudio** driver and the **Vessel Listen (browser)** device.
+2. On your computer or phone, open `http://vessel.local:9081` and press **Listen**.
+
+The sound arrives about a tenth of a second late. That's fine for hearing a patch, but not for playing in time with it. It carries audio only, not CV. A Pi 4 can also play through its own headphone jack: choose it from Audio 2's device list.
+
 ## Design the touchscreen
 
 1. Add the **Touch Panel** module (RackBridge) to your patch. Use one per patch. The touchscreen switches from the welcome page to your touch page.
@@ -84,7 +93,7 @@ Another interface? Use Rack's **Audio-8** or **Audio-16** module and pick the de
 
 The layout is saved with your patch. Phones and tablets can open the same page at `http://vessel.local:9080`.
 
-## MIDI and clock from Ableton Live (Windows)
+## MIDI and clock from Ableton Live, and sound back (Windows)
 
 1. Download **RackBridgeSend-vst3-windows.zip** from the [latest release](https://github.com/tfsbot/vessel/releases/latest).
 2. Unzip it, and copy the **RackBridgeSend.vst3** folder to `C:\Program Files\Common Files\VST3\`.
@@ -96,6 +105,7 @@ The Receiver gives you:
 - Polyphonic V/OCT, gate, velocity and retrigger
 - Pitch wheel, mod wheel and aftertouch
 - A steady clock locked to Ableton's tempo, with run, bar and reset signals
+- **Rack's sound back in Ableton:** patch audio into the Receiver's **RET L** and **RET R** inputs, and it plays on the RackBridge Send track, where you can mix and record it. It arrives about 50 ms late (the plugin's *Return delay*), so it suits recording and monitoring more than playing in time.
 
 Timing tips and every option are in [rackbridge/README.md](rackbridge/README.md).
 
@@ -107,6 +117,7 @@ Timing tips and every option are in [rackbridge/README.md](rackbridge/README.md)
 | See the VNC password | SSH in, run `vessel-vnc-password --show`. It's also on the welcome page whenever no Touch Panel is in the patch. |
 | Turn the touchscreen the other way | Add `SCREEN_ROTATE=270` to `~/.config/vessel/vessel.conf` (create it if needed), then reboot. The choices are explained in `/etc/vessel/vessel.conf`. |
 | Change the VNC screen size | Copy the `VNC_RESOLUTION` line from `/etc/vessel/vessel.conf` to `~/.config/vessel/vessel.conf`, change it, then reboot |
+| Turn off listening in a browser | Add `LISTEN_PORT=0` to `~/.config/vessel/vessel.conf`, then reboot |
 | Look at logs | `~/.config/vessel/` and `~/.local/share/Rack2/log.txt` |
 
 ## Plugins

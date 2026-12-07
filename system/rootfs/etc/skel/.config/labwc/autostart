@@ -4,3 +4,4 @@
 /opt/vessel/bin/vessel-screen
 /opt/vessel/bin/vessel-rack &
 /opt/vessel/bin/vessel-touch &
+/opt/vessel/bin/vessel-listen &

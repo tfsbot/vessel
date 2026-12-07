@@ -25,7 +25,7 @@ write_welcome() {
 	pw=$(cat "$CONF/vnc-password" 2>/dev/null)
 	tmp="$CONF/welcome.html.new"
 	sed -e "s|@HOST@|$(hostname).local|g" -e "s|@ADDRESSES@|${addr:-not connected yet}|g" \
-		-e "s|@PASSWORD@|${pw}|g" -e "s|@VNC_PORT@|$VNC_PORT|g" -e "s|@TOUCH_PORT@|$TOUCH_PORT|g" \
+		-e "s|@PASSWORD@|${pw}|g" -e "s|@VNC_PORT@|$VNC_PORT|g" -e "s|@TOUCH_PORT@|$TOUCH_PORT|g" -e "s|@LISTEN_PORT@|${LISTEN_PORT:-9081}|g" \
 		"$VESSEL/share/welcome.html" > "$tmp"
 	if ! cmp -s "$tmp" "$CONF/welcome.html"; then
 		mv -f "$tmp" "$CONF/welcome.html"
