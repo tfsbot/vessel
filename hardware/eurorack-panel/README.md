@@ -1,4 +1,11 @@
-# Eurorack panel for the 5-inch Touch Display 2
+# Eurorack panels
+
+Two 3D-printable Eurorack panels hold a touchscreen and the Pi in your case:
+
+- **[5-inch Touch Display 2 + Raspberry Pi 5](#5-inch-touch-display-2)**: 24 HP portrait or 30 HP landscape.
+- **[Original 7-inch Touch Display + Raspberry Pi 4](#7-inch-touch-display-original)**: 42 HP, landscape.
+
+## 5-inch Touch Display 2
 
 This is a 3D-printable Eurorack panel. It holds the Raspberry Pi Touch Display 2 (5-inch) on the front and a Raspberry Pi 5 on the back. The display screws onto the panel through its four corner mounting points, using the M2.5 screws that come with it.
 
@@ -25,7 +32,7 @@ There are two layouts:
 
 In the pictures you are looking at the back of the panel. Grey is the panel; white areas are cut out. The blue rectangle is the screen, and the blue circles are its screw holes. Green is the Pi and its standoffs, and red is the rail screws. The orange bands are where the rails sit: nothing on the back of the panel goes into them.
 
-## Portrait: read this first
+### Portrait: read this first
 
 The screen is 143.4 mm tall, but a 3U panel is only 128.5 mm. In portrait, the glass therefore overhangs the panel by about 7.5 mm at the top and the bottom.
 
@@ -35,14 +42,14 @@ The screen is 143.4 mm tall, but a 3U panel is only 128.5 mm. In portrait, the g
 
 The landscape layout avoids all of this: at 30 HP, everything stays inside the 3U row.
 
-## Printing
+### Printing
 
 - **Material:** PETG, ASA or ABS. PLA can sag over time next to a warm Pi 5.
 - **Orientation:** front face down on the bed. No supports are needed. A textured sheet gives the front a nice finish.
 - **Settings:** 0.2 mm layers, 4 walls, at least 30% infill.
 - **Test first:** the display dimensions come from Raspberry Pi's drawing, which says they are approximate. Hold the display against the print before you drill or glue anything.
 
-## What you need
+### What you need
 
 - **The panel:** your print.
 - **Display screws:** 4 × M2.5 × 6 mm, from the eight that come with the display. Don't use longer screws: Raspberry Pi warns that a screw going too far into a mounting point can damage the panel. With the default settings, each screw goes 3.5 mm into the display.
@@ -51,7 +58,7 @@ The landscape layout avoids all of this: at 30 HP, everything stays inside the 3
 - **Ribbon cable:** the display's standard-to-mini cable. The Pi sits further from the display than on the usual back mount. If the cable doesn't reach, use a longer Raspberry Pi 5 display cable (standard to mini, 300 mm).
 - **Power cable:** the display's power cable, which goes to the Pi's GPIO header.
 
-## Assembly
+### Assembly
 
 1. Remove anything screwed into the display's four Pi mounting holes (the ones near the middle). With this design, only the corner mounting points touch the panel.
 2. Plug the ribbon cable and the power cable into the display, and feed both through the opening in the panel.
@@ -61,7 +68,7 @@ The landscape layout avoids all of this: at 30 HP, everything stays inside the 3
 6. Check that your case is deep enough. With the default 12 mm standoffs, the Pi's ports reach about 33 mm behind the panel front. USB plugs and the USB-C power cable need more room on top of that. A right-angle USB adapter helps in shallow cases.
 7. Screw the panel onto the rails.
 
-## Making the picture match
+### Making the picture match
 
 The Vessel image turns the Touch Display 2 to landscape. That suits the landscape panel, but on the portrait panel the picture will appear on its side. Add one of these lines to `~/.config/vessel/vessel.conf` (create the file if needed):
 
@@ -70,7 +77,7 @@ The Vessel image turns the Touch Display 2 to landscape. That suits the landscap
 
 Then restart the Pi. Touch follows the picture by itself.
 
-## Options
+### Options
 
 All of these appear in OpenSCAD's Customizer panel.
 
@@ -91,3 +98,73 @@ All of these appear in OpenSCAD's Customizer panel.
 When you render, the console lists the panel size and the screen overhang. It also lists the screw depths and how deep the build is. If something won't fit, it prints a warning.
 
 [`tools/layout_preview.py`](tools/layout_preview.py) redraws the two layout pictures with Python and Pillow, using the same numbers as the model.
+
+## 7-inch Touch Display (original)
+
+For the original Raspberry Pi Touch Display (7-inch, 800 × 480) with a Raspberry Pi 4 on its back. The glass sits on the front of a 42 HP panel, and the rest of the display goes through the opening. The screen stands only 0.7 mm proud of the panel. Two printed clamps on the back screw into the display's four M3 mounting holes and press the panel against the glass. The Pi stays on the display's own standoffs.
+
+**Ready to print:** [`stl/vessel-panel-7inch.stl`](stl/vessel-panel-7inch.stl) (the panel) and [`stl/vessel-panel-7inch-clamp.stl`](stl/vessel-panel-7inch-clamp.stl) (print two). The model is [`vessel-panel-7inch.scad`](vessel-panel-7inch.scad):
+
+```
+openscad -o stl/vessel-panel-7inch.stl -D 'part="panel"' vessel-panel-7inch.scad
+openscad -o stl/vessel-panel-7inch-clamp.stl -D 'part="clamp"' vessel-panel-7inch.scad
+```
+
+| Back, with clamps, display and Pi | Front | Clamp, as printed | Layout (back view) |
+|---|---|---|---|
+| ![](render-7inch-back.png) | ![](render-7inch-front.png) | ![](render-7inch-clamp.png) | ![](preview-7inch.png) |
+
+In the layout picture, grey is the panel and white is cut out. Blue is the glass, steel blue the clamps and the display's M3 holes, green the Pi 4, red the rail screw heads, and orange the bands where the rails sit.
+
+### How it fits
+
+The display's glass is 192.96 × 110.76 mm, nearly the whole height of a 3U panel (128.5 mm). Its metal back is 100.6 mm tall, so it fits between the rails. The numbers come from Raspberry Pi's mechanical drawing of the display (RP-008246-DS).
+
+- **Glass:** 11 mm from the bottom of the panel, 6.7 mm from the top, 10 mm from each side. It covers no screws.
+- **Rail screws:** their heads sit 1.7 mm from the glass corners. Use 44 HP (`hp = 44`) for more room.
+- **Behind the panel:** the display's body stays 12.9 mm from the panel edges, and the ribbon cable's fold stays 11 mm from the bottom edge. The rails need 10.5 mm, so a gap remains.
+- **The ribbon-cable side gets the wider strip.** The display's ribbon cable leaves its bottom edge and folds back behind it. The notch in the opening is for that fold. With `flip_display = true` the cable side is at the top; set `SCREEN_ROTATE=180` in `~/.config/vessel/vessel.conf` so the picture matches.
+- **Depth:** about 38 mm behind the panel front, plus cables. The Pi's height on the display's standoffs is an estimate (15 mm from the display's metal back); measure yours.
+
+### Printing
+
+- **Material:** PETG, ASA or ABS.
+- **Panel:** front face down, no supports. 0.2 mm layers, 4 walls, at least 30% infill.
+- **Clamps:** print two, flat as the STL lies, no supports.
+- **Check the fit:** the opening is 0.5 mm larger than the display's body all round. Before you screw anything, check that the body drops into the opening without forcing.
+
+### What you need
+
+- **The panel and two clamps:** your prints.
+- **Clamp screws:** 4 × M3 × 6 mm. Each goes 2.5 mm into the display. Before using them, check how deep the display's M3 holes are: turn a screw in by hand and stop at the first resistance. If the holes are shallower than 2.5 mm, use shorter screws or raise `m3_screw_len`/`m3_thread_max` to match.
+- **Rail screws:** 4 × M3 × 6 mm, plus nylon washers if you have them.
+- **Optional:** thin foam tape (about 0.5 mm) on the clamp feet, if the clamps don't hold the glass firmly.
+- **The display's own parts:** its ribbon cable, the jumper wires for power, and the Pi standoffs that come with it.
+
+### Assembly
+
+1. Lay the display face down on a soft cloth. Leave its adapter board and Pi standoffs on its back.
+2. Put the panel on it, back side up, so the display's body goes through the opening and the ribbon cable's fold goes through the notch. The glass should cover the opening evenly.
+3. Lay a clamp on each side, foot down on the panel and its two holes over the display's M3 holes. Screw them in with the M3 × 6 screws, gently: they go into the display itself.
+4. Screw the Pi 4 onto the display's standoffs and connect the display's ribbon cable to the Pi's DISPLAY connector. Connect the power jumpers: 5V to GPIO pin 2 or 4, GND to pin 6.
+5. Plug in the ES-8's USB cable and the power cable. A right-angle USB plug helps in shallow cases.
+6. Screw the panel onto the rails.
+
+Vessel leaves this display's picture as it is (it's already landscape). In the Touch Panel module, choose **Screen → 800 × 480 landscape**.
+
+### Options
+
+| Option | What it does |
+|---|---|
+| `hp` | Panel width in HP (42). 44 gives the rail screws more room. |
+| `flip_display` | Mounts the display upside down, ribbon cable at the top. |
+| `fpc_edge_margin` | Gap between the glass and the panel edge on the ribbon-cable side (11 mm). |
+| `part` | `all` (preview), `panel` or `clamp`. |
+| `body_clear` | Clearance around the display's body in the opening (0.5 mm). |
+| `clamp_preload` | How much further the clamp's foot reaches than the display's back (0.3 mm), so it presses the panel. |
+| `m3_boss_h` | Height of anything around the display's M3 holes above its metal back. 0 if they're flat; measure yours. |
+| `m3_screw_len`, `m3_thread_max` | Clamp screw length, and how far a screw may go into the display. |
+| `pi_above_back` | Estimated distance from the display's metal back to the Pi, for the depth figure and the preview. |
+| `ribs`, `label`, `panel_t`, `rail_clear` | As for the 5-inch panel. |
+
+When you render, the console lists the panel size, where the glass sits, how close the rail screws are, what's behind the panel near the rails, and the screw depths. If something won't fit, it prints a warning.

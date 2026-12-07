@@ -48,3 +48,5 @@ interface, use Rack's Audio-8 or Audio-16 module.
 ## Mounting it in your case
 
 [`hardware/eurorack-panel`](../hardware/eurorack-panel) has a 3D-printable Eurorack panel for the 5-inch Touch Display 2 with the Pi 5 on its back. It comes in portrait (24 HP; the screen overhangs the 3U row) and landscape (30 HP; it fits inside the row).
+
+The same folder has a 42 HP panel for the original 7-inch Touch Display with a Pi 4 on its back. The screen sits on the front, only 0.7 mm proud, and fits inside the 3U row.
