@@ -1,6 +1,7 @@
 #include "plugin.hpp"
 #include "RackBridgeCore.hpp"
 #include "RackBridgeSocket.hpp"
+#include "RackBridgeAudio.hpp"
 
 #include <atomic>
 #include <thread>
@@ -9,33 +10,9 @@ using namespace rackbridge;
 
 static const int PPQN_CHOICES[] = {1, 2, 4, 8, 12, 16, 24, 48, 96};
 
-// Single-producer / single-consumer queue of raw UDP payloads (network thread -> audio thread).
-struct PacketQueue {
-	static constexpr int N = 256;
-	struct Slot { int len; uint8_t data[MAX_PACKET_BYTES]; };
-	Slot slots[N];
-	std::atomic<uint32_t> wr{0}, rd{0};
-
-	bool push(const uint8_t* d, int len) {
-		const uint32_t w = wr.load(std::memory_order_relaxed);
-		if (w - rd.load(std::memory_order_acquire) >= (uint32_t)N) return false;
-		Slot& s = slots[w % N];
-		s.len = std::min<int>(len, (int)MAX_PACKET_BYTES);
-		std::memcpy(s.data, d, s.len);
-		wr.store(w + 1, std::memory_order_release);
-		return true;
-	}
-	Slot* peek() {
-		const uint32_t r = rd.load(std::memory_order_relaxed);
-		if (r == wr.load(std::memory_order_acquire)) return nullptr;
-		return &slots[r % N];
-	}
-	void pop() { rd.store(rd.load(std::memory_order_relaxed) + 1, std::memory_order_release); }
-};
-
 struct Receiver : Module {
 	enum ParamId { STREAM_PARAM, CHANNEL_PARAM, POLY_PARAM, PPQN_PARAM, DELAY_PARAM, PARAMS_LEN };
-	enum InputId { INPUTS_LEN };
+	enum InputId { RET_L_INPUT, RET_R_INPUT, INPUTS_LEN };
 	enum OutputId {
 		VOCT_OUTPUT, GATE_OUTPUT, VEL_OUTPUT,
 		RETRIG_OUTPUT, PW_OUTPUT, MW_OUTPUT,
@@ -43,10 +20,14 @@ struct Receiver : Module {
 		CLOCK_OUTPUT, BAR_OUTPUT, RESET_OUTPUT,
 		OUTPUTS_LEN
 	};
-	enum LightId { LINK_LIGHT, ERROR_LIGHT, MIDI_LIGHT, LIGHTS_LEN };
+	enum LightId { LINK_LIGHT, ERROR_LIGHT, MIDI_LIGHT, RET_LIGHT, LIGHTS_LEN };
 
 	Core core;
-	PacketQueue queue;
+	PacketQueue<256> queue;
+	ReturnFifo returnFifo;
+	std::atomic<uint32_t> engineRate{48000};
+	std::atomic<bool> returning{false};
+	uint32_t returnSession = 1;
 	std::thread netThread;
 	std::atomic<bool> running{true};
 	std::atomic<int> desiredStream{1};
@@ -78,10 +59,15 @@ struct Receiver : Module {
 		configLight(LINK_LIGHT, "Receiving from Ableton");
 		configLight(ERROR_LIGHT, "Port in use (another Receiver on this stream?)");
 		configLight(MIDI_LIGHT, "MIDI activity");
+		configInput(RET_L_INPUT, "Return left (to the plugin's track in Ableton; ±10 V = full scale)");
+		configInput(RET_R_INPUT, "Return right (left is copied here if unplugged)");
+		configLight(RET_LIGHT, "Sending audio back to Ableton");
+		returnSession = (uint32_t)random::u32() | 1u;
 
 		paramDivider.setDivision(64);
 		lightDivider.setDivision(256);
 		core.setSampleRate(APP->engine->getSampleRate());
+		engineRate = (uint32_t)std::lround(APP->engine->getSampleRate());
 		readParams();
 		netThread = std::thread([this] { networkLoop(); });
 	}
@@ -93,6 +79,7 @@ struct Receiver : Module {
 
 	void onSampleRateChange(const SampleRateChangeEvent& e) override {
 		core.setSampleRate(e.sampleRate);
+		engineRate = (uint32_t)std::lround(e.sampleRate);
 	}
 
 	void onReset(const ResetEvent& e) override {
@@ -111,7 +98,7 @@ struct Receiver : Module {
 	void process(const ProcessArgs& args) override {
 		if (paramDivider.process()) readParams();
 
-		while (PacketQueue::Slot* s = queue.peek()) {
+		while (auto* s = queue.peek()) {
 			core.onPacket(s->data, s->len);
 			queue.pop();
 		}
@@ -137,12 +124,22 @@ struct Receiver : Module {
 		outputs[BAR_OUTPUT].setVoltage(core.bar);
 		outputs[RESET_OUTPUT].setVoltage(core.reset);
 
+		// Audio back to Ableton (Rack's Audio modules use voltage / 10 as the sample value)
+		const bool ret = core.linked && (inputs[RET_L_INPUT].isConnected() || inputs[RET_R_INPUT].isConnected());
+		if (ret) {
+			const float l = inputs[RET_L_INPUT].getVoltageSum() / 10.f;
+			const float r = inputs[RET_R_INPUT].isConnected() ? inputs[RET_R_INPUT].getVoltageSum() / 10.f : l;
+			returnFifo.push(l, r);
+		}
+		returning = ret;
+
 		if (core.midiActivity) { midiLightTimer = 0.05f; core.midiActivity = false; }
 		midiLightTimer -= args.sampleTime;
 		if (lightDivider.process()) {
 			lights[LINK_LIGHT].setBrightness(core.linked ? 1.f : 0.f);
 			lights[ERROR_LIGHT].setBrightness(bindFailed ? 1.f : 0.f);
 			lights[MIDI_LIGHT].setBrightness(midiLightTimer > 0 ? 1.f : 0.f);
+			lights[RET_LIGHT].setBrightness(returning ? 1.f : 0.f);
 		}
 	}
 
@@ -156,7 +153,10 @@ struct Receiver : Module {
 		hostname[sizeof hostname - 1] = 0;
 #endif
 		uint8_t buf[MAX_PACKET_BYTES + 64];
+		uint8_t out[MAX_PACKET_BYTES];
 		double lastBindAttempt = -10;
+		Endpoint plugin;          // where the plugin's DATA packets come from
+		double lastData = -100;
 
 		while (running) {
 			const int want = desiredStream.load();
@@ -170,7 +170,7 @@ struct Receiver : Module {
 				lastWanted = want;
 				sock.open();
 				if (sock.bind(uint16_t(BASE_PORT + want - 1))) {
-					sock.setRecvTimeoutMs(50);
+					sock.setRecvTimeoutMs(2); // short, so returned audio goes out promptly
 					boundStream = want;
 					bindFailed = false;
 				}
@@ -182,6 +182,16 @@ struct Receiver : Module {
 				}
 			}
 
+			// Send any returned audio that's waiting, to the plugin that's sending us DATA
+			if (plugin.valid() && system::getTime() - lastData < 1.0) {
+				int n;
+				while ((n = returnFifo.popPacket(out, (uint8_t)boundStream, returnSession, engineRate.load())) > 0)
+					sock.sendTo(out, n, plugin);
+			}
+			else {
+				returnFifo.discard();
+			}
+
 			Endpoint from;
 			const int len = sock.recvFrom(buf, sizeof buf, from);
 			if (len <= 0 || !validHeader(buf, (size_t)len, (uint8_t)boundStream)) continue;
@@ -190,6 +200,8 @@ struct Receiver : Module {
 			std::memcpy(&h, buf, sizeof h);
 			if (h.type == PKT_DATA) {
 				queue.push(buf, len);
+				plugin = from;
+				lastData = system::getTime();
 			}
 			else if (h.type == PKT_QUERY) {
 				HelloPacket hello{};
@@ -241,12 +253,20 @@ struct ReceiverWidget : ModuleWidget {
 			{Receiver::AT_OUTPUT, "AFT"}, {Receiver::BPM_OUTPUT, "BPM"}, {Receiver::RUN_OUTPUT, "RUN"},
 			{Receiver::CLOCK_OUTPUT, "CLK"}, {Receiver::BAR_OUTPUT, "BAR"}, {Receiver::RESET_OUTPUT, "RST"},
 		};
-		const float rowY[4] = {63.f, 79.f, 95.f, 113.f};
+		const float rowY[4] = {59.f, 72.5f, 86.f, 99.5f};
 		for (int i = 0; i < 12; ++i) {
 			const float x = cx[i % 3], y = rowY[i / 3];
 			addOutput(createOutputCentered<PJ301MPort>(mm2px(Vec(x, y)), module, outs[i].id));
-			addChild(new PanelLabel(Vec(x, y - 6.8f), outs[i].label));
+			addChild(new PanelLabel(Vec(x, y - 6.f), outs[i].label));
 		}
+
+		// Audio back to Ableton
+		addChild(new PanelLabel(Vec(cx[0], 108.6f), "RET L"));
+		addChild(new PanelLabel(Vec(cx[1], 108.6f), "RET R"));
+		addInput(createInputCentered<PJ301MPort>(mm2px(Vec(cx[0], 114.6f)), module, Receiver::RET_L_INPUT));
+		addInput(createInputCentered<PJ301MPort>(mm2px(Vec(cx[1], 114.6f)), module, Receiver::RET_R_INPUT));
+		addChild(createLightCentered<MediumLight<BlueLight>>(mm2px(Vec(cx[2], 114.6f)), module, Receiver::RET_LIGHT));
+		addChild(new PanelLabel(Vec(cx[2], 108.6f), "TO LIVE", 5.5f));
 	}
 };
 

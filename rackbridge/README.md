@@ -19,7 +19,7 @@ To build the module for another Rack install: `make -C vcv-receiver RACK_DIR=/pa
 
 ## Use it
 
-1. In Ableton, drop **RackBridge Send** on a MIDI track as its instrument. It outputs silence.
+1. In Ableton, drop **RackBridge Send** on a MIDI track as its instrument. It plays whatever Rack sends back (see [Sound back to Ableton](#sound-back-to-ableton)), and is silent otherwise.
 2. In Rack, add **RackBridge Receiver**. Make sure **STREAM** matches the plugin's *Stream* parameter (default 1).
 3. Within about a second, the green **LNK** light turns on. The plugin's *Linked* parameter shows 1.
 4. Arm the track (or set Monitor to *In*) to play live, or play clips.
@@ -76,7 +76,22 @@ You can also open the page from a phone or tablet at `http://<pi-ip>:9080`; seve
 | BAR | trigger on every downbeat (follows Ableton's time signature) |
 | RST | trigger on play, loop wrap and relocate, at the same sample as the first clock |
 
+| Input | |
+|---|---|
+| RET L, RET R | audio sent back to the plugin's track in Ableton. ±10 V is full scale, as in Rack's Audio modules. With only RET L patched, it goes to both sides. The blue **TO LIVE** light is on while audio is being sent. |
+
 Sustain pedal (CC64) and All Notes Off are handled. If the link drops for 1 s, all gates close.
+
+## Sound back to Ableton
+
+Patch audio into the Receiver's **RET L** and **RET R** inputs. The RackBridge Send plugin on the same stream plays it on its track, so you can mix it, add effects and record it in Ableton. Nothing else to set up: it goes back over the same link.
+
+- **Delay:** the plugin waits *Return delay* (default 50 ms) before playing, so late packets still arrive in time. Lower it on a wired network; raise it if you hear dropouts on Wi-Fi. Its *Return playing* parameter shows 1 while sound is coming in.
+- **Clocks:** Rack's audio interface and your PC's run at slightly different speeds. The plugin follows the difference by resampling very slightly, so the sound neither drifts away nor clicks. It also converts between sample rates (for example 48 kHz in Rack, 44.1 kHz in Ableton).
+- **Bandwidth:** about 1.6 Mbit/s per stream (16-bit stereo).
+- **Lost packets** play as a short silence.
+
+With no audio interface on the Pi at all, Rack still needs something to keep time: choose the **Vessel Listen (browser)** output in an Audio module (see the [Vessel README](../README.md#no-audio-interface-listen-in-a-browser)).
 
 ## Latency tuning
 

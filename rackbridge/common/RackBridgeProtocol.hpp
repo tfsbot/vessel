@@ -7,6 +7,8 @@
 //  ---------------                         ---------------------
 //  QUERY  --broadcast or manual IP-->      replies HELLO (unicast, back to the sender's address)
 //  DATA   --unicast, one per audio block-> transport + MIDI events, sample-stamped
+//         <-- AUDIO, back to the address   audio from the Receiver's RET inputs, for the
+//             the DATA came from --         plugin to play on its track (optional)
 //
 // One DATA packet is sent for every host audio block, even with no MIDI, so the receiver
 // always has fresh tempo/position anchors for its clock.
@@ -26,6 +28,7 @@ enum PacketType : uint8_t {
     PKT_DATA  = 1,
     PKT_QUERY = 2,
     PKT_HELLO = 3,
+    PKT_AUDIO = 4, // receiver -> plugin
 };
 
 enum PacketFlags : uint8_t {
@@ -69,13 +72,30 @@ struct HelloPacket {
     PacketHeader hdr;
     char name[32];        // receiver description, e.g. "raspberrypi"
 };
+
+// Audio returned from Rack to the plugin. hdr.session is random per Receiver module;
+// hdr.seq counts packets.
+struct AudioPacket {
+    PacketHeader hdr;
+    uint64_t rackFrame;   // index of the first frame in this return stream
+    uint32_t sampleRate;  // Rack's engine sample rate
+    uint16_t frames;      // frames in this packet
+    uint8_t  channels;    // 2
+    uint8_t  format;      // AUDIO_FORMAT_S16: 16-bit signed, interleaved
+    // followed by frames * channels samples
+};
 #pragma pack(pop)
+
+static constexpr uint8_t AUDIO_FORMAT_S16 = 1;
+static constexpr int AUDIO_FRAMES_PER_PACKET = 256; // 5.3 ms at 48 kHz; 1056-byte packets
+static_assert(sizeof(AudioPacket) == 32, "audio layout");
 
 static_assert(sizeof(PacketHeader) == 16, "header layout");
 static_assert(sizeof(WireEvent) == 6, "event layout");
 static_assert(sizeof(DataPacket) == 16 + 8 + 4 + 4 + 8 + 8 + 4 + 4 + 2 + 2, "data layout");
 
 static constexpr size_t MAX_PACKET_BYTES = sizeof(DataPacket) + MAX_EVENTS_PER_PACKET * sizeof(WireEvent);
+static_assert(sizeof(AudioPacket) + AUDIO_FRAMES_PER_PACKET * 2 * 2 <= MAX_PACKET_BYTES, "audio packet size");
 
 inline void initHeader(PacketHeader& h, PacketType type, uint8_t stream, uint32_t session, uint32_t seq, uint8_t flags = 0) {
     h.magic = MAGIC;

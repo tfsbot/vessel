@@ -1,9 +1,11 @@
 // RackBridge Send — VST3 instrument for Ableton Live.
-// Streams the track's MIDI plus host tempo/transport to a RackBridge Receiver module in VCV Rack over UDP.
+// Streams the track's MIDI plus host tempo/transport to a RackBridge Receiver module in VCV Rack over UDP,
+// and plays the audio the Receiver sends back from its RET inputs on this track.
 
 #include "DistrhoPlugin.hpp"
 #include "../common/RackBridgeProtocol.hpp"
 #include "../common/RackBridgeSocket.hpp"
+#include "../common/RackBridgeAudio.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -18,6 +20,8 @@ enum Params {
     P_STREAM = 0,
     P_IP1, P_IP2, P_IP3, P_IP4,
     P_LINKED,
+    P_RET_DELAY,
+    P_RET_ACTIVE,
     P_COUNT
 };
 
@@ -43,11 +47,11 @@ public:
 protected:
     const char* getLabel() const override { return "RackBridgeSend"; }
     const char* getDescription() const override {
-        return "Sends MIDI and sample-accurate tempo/transport to a RackBridge Receiver module in VCV Rack over the network.";
+        return "Sends MIDI and sample-accurate tempo/transport to a RackBridge Receiver module in VCV Rack over the network, and plays the audio it sends back.";
     }
     const char* getMaker() const override { return "RackBridge"; }
     const char* getLicense() const override { return "ISC"; }
-    uint32_t getVersion() const override { return d_version(1, 0, 0); }
+    uint32_t getVersion() const override { return d_version(1, 1, 0); }
 
     void initAudioPort(bool input, uint32_t index, AudioPort& port) override {
         port.groupId = kPortGroupStereo;
@@ -73,6 +77,15 @@ protected:
             p.hints = kParameterIsOutput | kParameterIsBoolean | kParameterIsInteger;
             p.ranges.min = 0; p.ranges.max = 1; p.ranges.def = 0;
             break;
+        case P_RET_DELAY:
+            p.name = "Return delay"; p.symbol = "return_delay"; p.unit = "ms";
+            p.ranges.min = 10; p.ranges.max = 250; p.ranges.def = 50;
+            break;
+        case P_RET_ACTIVE:
+            p.name = "Return playing"; p.symbol = "return_playing";
+            p.hints = kParameterIsOutput | kParameterIsBoolean | kParameterIsInteger;
+            p.ranges.min = 0; p.ranges.max = 1; p.ranges.def = 0;
+            break;
         }
     }
 
@@ -81,6 +94,8 @@ protected:
         case P_STREAM: return stream.load();
         case P_IP1: case P_IP2: case P_IP3: case P_IP4: return ip[index - P_IP1].load();
         case P_LINKED: return isLinked() ? 1.f : 0.f;
+        case P_RET_DELAY: return (float)retDelayMs.load();
+        case P_RET_ACTIVE: return retPlaying.load() ? 1.f : 0.f;
         }
         return 0.f;
     }
@@ -93,6 +108,9 @@ protected:
             break;
         case P_IP1: case P_IP2: case P_IP3: case P_IP4:
             if (v != ip[index - P_IP1].load()) { ip[index - P_IP1] = std::max(0, std::min(255, v)); target = 0; }
+            break;
+        case P_RET_DELAY:
+            retDelayMs = std::max(10, std::min(250, v));
             break;
         }
     }
@@ -116,8 +134,14 @@ protected:
 
     void run(const float**, float** outputs, uint32_t frames,
              const MidiEvent* midiEvents, uint32_t midiEventCount) override {
-        std::memset(outputs[0], 0, sizeof(float) * frames);
-        std::memset(outputs[1], 0, sizeof(float) * frames);
+        // Audio sent back from Rack (silence if none)
+        while (auto* s = audioQueue.peek()) {
+            player.onPacket(s->data, s->len);
+            audioQueue.pop();
+        }
+        player.targetSec = retDelayMs.load() / 1000.0;
+        player.render(outputs[0], outputs[1], (int)frames, getSampleRate());
+        retPlaying = player.playing;
 
         // Copy short MIDI messages (SysEx is skipped).
         WireEvent evs[MAX_EVENTS_PER_PACKET * 4];
@@ -189,7 +213,7 @@ private:
     void networkLoop() {
         sock.setRecvTimeoutMs(100);
         double lastQuery = 0;
-        uint8_t buf[256];
+        uint8_t buf[MAX_PACKET_BYTES + 64];
         while (running) {
             const double now = nowSeconds();
             const uint8_t st = (uint8_t)stream.load();
@@ -217,6 +241,9 @@ private:
                     target = t.pack();
                     lastHello = nowSeconds();
                 }
+                else if (h.type == PKT_AUDIO) {
+                    audioQueue.push(buf, len);
+                }
             }
         }
     }
@@ -228,6 +255,10 @@ private:
     std::atomic<int> ip[4] = {{0}, {0}, {0}, {0}};
     std::atomic<uint64_t> target{0};
     std::atomic<double> lastHello{-100.0};
+    std::atomic<int> retDelayMs{50};
+    std::atomic<bool> retPlaying{false};
+    PacketQueue<512> audioQueue;   // network thread -> audio thread
+    ReturnPlayer player;           // audio thread only
 
     uint64_t hostFrame = 0;
     uint32_t seq = 0;
