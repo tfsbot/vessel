@@ -135,7 +135,7 @@ python3 - "$OUT/os_list.json" <<EOF
 import json, sys
 entry = {
     "name": "Vessel",
-    "description": "VCV Rack in your Eurorack: touchscreen controls, VNC patching, ES-8 audio and CV, and MIDI from Ableton. For Raspberry Pi 5.",
+    "description": "VCV Rack in your Eurorack: touchscreen controls, VNC patching, ES-8 audio and CV, and MIDI from Ableton. For Raspberry Pi 5 or 4.",
     "icon": "$IMAGE_URL_BASE/vessel-icon.png",
     "url": "$IMAGE_URL_BASE/$NAME.img.xz",
     "extract_size": $EXTRACT_SIZE,
@@ -144,7 +144,7 @@ entry = {
     "image_download_sha256": "$DOWNLOAD_SHA256",
     "release_date": "$(date -u +%Y-%m-%d)",
     "init_format": "cloudinit-rpi",
-    "devices": ["pi5-64bit"],
+    "devices": ["pi5-64bit", "pi4-64bit"],
 }
 json.dump({"os_list": [entry]}, open(sys.argv[1], "w"), indent=2)
 EOF

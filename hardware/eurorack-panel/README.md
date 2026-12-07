@@ -63,10 +63,10 @@ The landscape layout avoids all of this: at 30 HP, everything stays inside the 3
 
 ## Making the picture match
 
-The Vessel image turns the picture to landscape. That suits the landscape panel, but on the portrait panel the picture will appear on its side. Edit `~/.config/kanshi/config` and change `transform 90` to:
+The Vessel image turns the Touch Display 2 to landscape. That suits the landscape panel, but on the portrait panel the picture will appear on its side. Add one of these lines to `~/.config/vessel/vessel.conf` (create the file if needed):
 
-- `normal`, for portrait;
-- `180`, if you printed with `flip_display = true`.
+- `SCREEN_ROTATE=normal`, for portrait;
+- `SCREEN_ROTATE=180`, for portrait if you printed with `flip_display = true`.
 
 Then restart the Pi. Touch follows the picture by itself.
 

@@ -1,0 +1,61 @@
+#!/bin/bash
+# Vessel: turns the touchscreen the right way round.
+#
+# Run by the desktop session (~/.config/labwc/autostart) before the touch page starts.
+# SCREEN_ROTATE in vessel.conf says how: "auto" turns a portrait screen (the Touch
+# Display 2) to landscape and leaves a landscape screen (the original 7-inch display, an
+# HDMI monitor) as it is. normal, 90, 180 or 270 turn every screen that way.
+# Touch follows the picture: Pi OS's labwc settings tie each touchscreen to its display.
+set -u
+CONF="$HOME/.config/vessel"
+SCREEN_ROTATE=auto
+source /etc/vessel/vessel.conf
+[ -f "$CONF/vessel.conf" ] && source "$CONF/vessel.conf"
+
+mkdir -p "$CONF"
+exec >>"$CONF/vessel-screen.log" 2>&1
+echo "=== $(date) SCREEN_ROTATE=$SCREEN_ROTATE"
+
+case "$SCREEN_ROTATE" in
+	auto|normal|90|180|270|flipped|flipped-90|flipped-180|flipped-270) ;;
+	*)
+		echo "unknown SCREEN_ROTATE value, using auto"
+		SCREEN_ROTATE=auto
+		;;
+esac
+
+# The displays can take a moment to appear after the session starts
+for _ in $(seq 20); do
+	json=$(wlr-randr --json 2>/dev/null) && [ "$json" != "[]" ] && break
+	sleep 0.5
+done
+if [ -z "${json:-}" ] || [ "$json" = "[]" ]; then
+	echo "no displays found"
+	exit 0
+fi
+
+# One line per turned-on display: its name and how to turn it
+plan=$(python3 -c '
+import json, sys
+want = sys.argv[1]
+for out in json.loads(sys.stdin.read()):
+    if not out.get("enabled"):
+        continue
+    modes = out.get("modes") or []
+    mode = next((m for m in modes if m.get("current")), None) \
+        or next((m for m in modes if m.get("preferred")), None)
+    if want != "auto":
+        turn = want
+    elif mode and mode["height"] > mode["width"]:
+        turn = "90"
+    else:
+        turn = "normal"
+    size = "%dx%d" % (mode["width"], mode["height"]) if mode else "?"
+    print(out["name"], turn, size)
+' "$SCREEN_ROTATE" <<<"$json")
+
+while read -r name turn size; do
+	[ -n "$name" ] || continue
+	echo "$name ($size): $turn"
+	wlr-randr --output "$name" --transform "$turn" || echo "could not turn $name"
+done <<<"$plan"

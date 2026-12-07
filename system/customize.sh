@@ -21,6 +21,16 @@ if (cd /opt/vessel/rack && ldd ./Rack ./libRack.so) | grep "not found"; then
 fi
 
 chmod 755 /opt/vessel/bin/*
+
+# Pi OS starts labwc with -m, so it runs this system list as well as each user's own
+# ~/.config/labwc/autostart (Vessel's, from /etc/skel). Keep the background helpers
+# (lxsession-xdg-autostart) but not the Pi OS desktop and taskbar: they would sit hidden
+# behind the touch page using CPU and memory. Nor kanshi: vessel-screen turns the screen.
+cat > /etc/xdg/labwc/autostart <<'EOF'
+# Vessel: Pi OS's desktop (pcmanfm-pi), taskbar (wf-panel-pi) and kanshi are left out.
+# See ~/.config/labwc/autostart for what Vessel starts.
+/usr/bin/lxsession-xdg-autostart
+EOF
 ln -sf /opt/vessel/bin/vessel-vnc-password /usr/local/bin/vessel-vnc-password
 
 systemctl enable vessel-cpu-performance.service

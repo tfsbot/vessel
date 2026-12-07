@@ -9,6 +9,12 @@ ES-8, a Pi 5 typically draws 8–10 W, and up to about 15 W at peak.
 - **Phone chargers aren't enough.** The Pi reports under-voltage and slows its CPU, and you hear dropouts. Check with `vcgencmd get_throttled`: `0x0` means all is well.
 - **3 A supplies work, with a catch.** The Pi limits its USB ports to 600 mA in total. The ES-8 is powered by your case, so that's usually fine.
 
+### Raspberry Pi 4
+
+A Pi 4 wants **5.1 V at 3 A** over USB-C; the official 15 W supply is the simple choice. It draws less than a Pi 5, but its USB ports share 1.2 A in total.
+
+The Pi 4 has about half the CPU of a Pi 5, and Vessel draws Rack's VNC screen on the CPU. Keep patches smaller, watch Rack's CPU meter, and close the VNC viewer when you're playing.
+
 ### Powering the Pi from your Eurorack case
 
 - **The +5 V rail is rarely enough.** Many cases have no +5 V rail, or only a few hundred mA, which isn't enough. For example, Tiptop Zeus rails are about 170–300 mA at 5 V.
@@ -27,6 +33,12 @@ For Rack to send CV (pitch, envelopes, gates) to your modules, an interface need
 
 The Expert Sleepers ES-8 has all three, plus its own Rack module in Vessel. With another
 interface, use Rack's Audio-8 or Audio-16 module.
+
+## Touchscreens
+
+- **Touch Display 2 (5" or 7"):** a portrait screen. Vessel turns it landscape by itself.
+- **The original 7" Touch Display (800 × 480):** already landscape, so Vessel leaves it as it is. Connect its ribbon cable to the Pi 4's DISPLAY connector. Power it from the Pi with its jumper wires: 5V to GPIO pin 2 or 4, GND to pin 6. In the Touch Panel module, choose **Screen → 800 × 480 landscape**.
+- Touch follows the picture by itself. To turn the picture another way, set `SCREEN_ROTATE` (see `/etc/vessel/vessel.conf`).
 
 ## Network
 

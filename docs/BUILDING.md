@@ -90,8 +90,9 @@ as is, and `system/customize.sh` runs inside the image:
 |---|---|
 | Rack, the plugins, and the Vessel scripts | `/opt/vessel` (the scripts are in `/opt/vessel/bin`) |
 | Settings | `/etc/vessel/vessel.conf` |
-| A new user's desktop session runs `vessel-rack` (Rack on a VNC-only TigerVNC screen) and `vessel-touch` (the touch page in a full-screen browser) instead of Pi OS's desktop | `/etc/skel/.config/labwc/autostart` |
-| The touchscreen is turned landscape | `/etc/skel/.config/kanshi/config` |
+| A new user's desktop session runs `vessel-screen`, `vessel-rack` (Rack on a VNC-only TigerVNC screen) and `vessel-touch` (the touch page in a full-screen browser) | `/etc/skel/.config/labwc/autostart` |
+| Pi OS's desktop, taskbar and kanshi don't start (labwc runs this list too) | `/etc/xdg/labwc/autostart`, written by `customize.sh` |
+| A portrait touchscreen (Touch Display 2) is turned landscape; `SCREEN_ROTATE` overrides it | `/opt/vessel/bin/vessel-screen` |
 | Rack defaults: no cursor lock, one engine thread, 30 frames per second | `/etc/skel/.local/share/Rack2/settings.json` |
 | Realtime audio limits | `/etc/security/limits.d/95-vessel-audio.conf` |
 | CPU at full speed | `vessel-cpu-performance.service` |

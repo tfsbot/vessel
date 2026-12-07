@@ -2,7 +2,7 @@
 
 **VCV Rack, living in your Eurorack case.**
 
-Vessel turns a Raspberry Pi 5 into a Eurorack instrument that runs [VCV Rack](https://vcvrack.com/):
+Vessel turns a Raspberry Pi 5 (or a Pi 4) into a Eurorack instrument that runs [VCV Rack](https://vcvrack.com/):
 
 - **Patch from your computer.** Rack runs on the Pi; you see and edit it over the network with a VNC viewer, without unscrewing anything from your case.
 - **Play from a touchscreen.** You design a page of faders, knobs, buttons and XY pads, map them to any knob in your patch, and play them on a touchscreen mounted in the case.
@@ -18,11 +18,11 @@ Vessel is free and open source. It's not made by or affiliated with VCV.
 
 | | |
 |---|---|
-| **Raspberry Pi 5** | 4 GB or 8 GB |
-| **Power supply** | The official Raspberry Pi 27 W USB-C supply (5 V / 5 A). Phone chargers aren't enough. To power the Pi from your case, see [docs/HARDWARE.md](docs/HARDWARE.md). |
+| **Raspberry Pi 5** | 4 GB or 8 GB. A **Raspberry Pi 4** with 4 GB or more also works, for smaller patches: it has about half the CPU. |
+| **Power supply** | The official Raspberry Pi USB-C supply: 27 W (5 V / 5 A) for a Pi 5, 15 W (5.1 V / 3 A) for a Pi 4. Phone chargers aren't enough. To power the Pi from your case, see [docs/HARDWARE.md](docs/HARDWARE.md). |
 | **microSD card** | 16 GB or larger, a fast one (A2) |
 | **Audio interface** | An [Expert Sleepers ES-8](https://www.expert-sleepers.co.uk/es8.html), which has its own Rack module. Any class-compliant USB audio interface works through Rack's Audio modules; for CV it needs DC-coupled outputs. |
-| **Touchscreen** (optional) | Raspberry Pi Touch Display 2 (5" or 7"). Vessel turns it landscape. |
+| **Touchscreen** (optional) | Raspberry Pi Touch Display 2 (5" or 7"), which Vessel turns landscape, or the original Raspberry Pi 7" Touch Display (800 × 480). |
 | **A computer** | On the same network, with a VNC viewer such as [RealVNC Viewer](https://www.realvnc.com/en/connect/download/viewer/) (free). Ableton Live is optional. |
 
 ## Install
@@ -33,7 +33,7 @@ Vessel is free and open source. It's not made by or affiliated with VCV.
    https://github.com/tfsbot/vessel/releases/latest/download/os_list.json
    ```
    (Or download `vessel-<version>.img.xz` from the [latest release](https://github.com/tfsbot/vessel/releases/latest), and choose **Use custom** as the operating system in Imager.)
-3. Choose **Raspberry Pi 5** as the device and **Vessel** as the operating system, then pick your SD card.
+3. Choose your **Raspberry Pi 5** or **Raspberry Pi 4** as the device and **Vessel** as the operating system, then pick your SD card.
 4. **When Imager asks to customize the OS, say yes**, and set:
    - **Hostname:** for example `vessel`. You'll connect to `vessel.local`.
    - **Username and password:** for the Pi itself.
@@ -80,7 +80,7 @@ Another interface? Use Rack's **Audio-8** or **Audio-16** module and pick the de
    | ◀ ▶ in the header | Switch pages, or add, rename or delete pages |
 
 3. **Map a control:** right-click it, choose **Learn**, then turn any knob in the patch.
-4. **Set the screen size:** right-click the module and choose **Screen → 1280 × 720 landscape (Touch Display 2)**.
+4. **Set the screen size:** right-click the module and choose **Screen → 1280 × 720 landscape (Touch Display 2)**, or **800 × 480 landscape** for the original 7" display.
 
 The layout is saved with your patch. Phones and tablets can open the same page at `http://vessel.local:9080`.
 
@@ -105,7 +105,7 @@ Timing tips and every option are in [rackbridge/README.md](rackbridge/README.md)
 |---|---|
 | Change the VNC password | SSH in, run `vessel-vnc-password` |
 | See the VNC password | SSH in, run `vessel-vnc-password --show`. It's also on the welcome page whenever no Touch Panel is in the patch. |
-| Flip the touchscreen the other way | In `~/.config/kanshi/config`, change `transform 90` to `transform 270`, then reboot |
+| Turn the touchscreen the other way | Add `SCREEN_ROTATE=270` to `~/.config/vessel/vessel.conf` (create it if needed), then reboot. The choices are explained in `/etc/vessel/vessel.conf`. |
 | Change the VNC screen size | Copy the `VNC_RESOLUTION` line from `/etc/vessel/vessel.conf` to `~/.config/vessel/vessel.conf`, change it, then reboot |
 | Look at logs | `~/.config/vessel/` and `~/.local/share/Rack2/log.txt` |
 
