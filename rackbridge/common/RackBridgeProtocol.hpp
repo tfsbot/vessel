@@ -5,10 +5,14 @@
 //
 //  Sender (plugin)                         Receiver (VCV module)
 //  ---------------                         ---------------------
-//  QUERY  --broadcast or manual IP-->      replies HELLO (unicast, back to the sender's address)
+//  QUERY  --broadcast or manual IP-->      replies HELLO (unicast, back to the sender's address):
+//                                          its hostname and the Touch Panel's port
 //  DATA   --unicast, one per audio block-> transport + MIDI events, sample-stamped
 //         <-- AUDIO, back to the address   audio from the Receiver's RET inputs, for the
 //             the DATA came from --         plugin to play on its track (optional)
+//
+// The plugin also connects to the Touch Panel page's WebSocket (TCP, touchPort) as one more
+// touch screen: it gets the layout and values, and sends "s <handle> <value>" changes.
 //
 // One DATA packet is sent for every host audio block, even with no MIDI, so the receiver
 // always has fresh tempo/position anchors for its clock.
@@ -70,7 +74,10 @@ struct WireEvent {
 
 struct HelloPacket {
     PacketHeader hdr;
-    char name[32];        // receiver description, e.g. "raspberrypi"
+    char name[32];        // the Pi's hostname, e.g. "vessel"
+    uint16_t touchPort;   // TCP port of the Touch Panel page, 0 = no Touch Panel in the patch.
+                          // Missing from receivers before 2.2 (their HELLO is 48 bytes).
+    uint16_t reserved;
 };
 
 // Audio returned from Rack to the plugin. hdr.session is random per Receiver module;
@@ -89,6 +96,8 @@ struct AudioPacket {
 static constexpr uint8_t AUDIO_FORMAT_S16 = 1;
 static constexpr int AUDIO_FRAMES_PER_PACKET = 256; // 5.3 ms at 48 kHz; 1056-byte packets
 static_assert(sizeof(AudioPacket) == 32, "audio layout");
+static_assert(sizeof(HelloPacket) == 52, "hello layout");
+static constexpr size_t HELLO_V1_BYTES = 48;   // a HELLO without touchPort
 
 static_assert(sizeof(PacketHeader) == 16, "header layout");
 static_assert(sizeof(WireEvent) == 6, "event layout");

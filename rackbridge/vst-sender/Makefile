@@ -6,6 +6,7 @@
 DPF_PATH ?= ../dpf
 NAME = RackBridgeSend
 FILES_DSP = RackBridgeSend.cpp
+FILES_UI  = RackBridgeSendUI.cpp
 
 DPF_TARGET_DIR = bin
 DPF_BUILD_DIR  = build

@@ -207,6 +207,7 @@ struct Receiver : Module {
 				HelloPacket hello{};
 				initHeader(hello.hdr, PKT_HELLO, (uint8_t)boundStream, h.session, 0);
 				std::snprintf(hello.name, sizeof hello.name, "%s", hostname);
+				hello.touchPort = (uint16_t)gTouchPort.load();
 				sock.sendTo(&hello, sizeof hello, from);
 			}
 		}

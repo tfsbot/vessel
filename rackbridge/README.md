@@ -2,12 +2,12 @@
 
 Part of [Vessel](../README.md). Sends MIDI and sample-accurate tempo and transport from Ableton Live (Windows) to VCV Rack on the Pi over your network, and turns the Pi's touchscreen into a control surface for your patch.
 
-- **RackBridge Send** — VST3 instrument for Ableton. One UDP packet per audio block, every MIDI event stamped with its sample offset, plus tempo, play state and beat position.
+- **RackBridge Send** — VST3 instrument for Ableton. One UDP packet per audio block, every MIDI event stamped with its sample offset, plus tempo, play state and beat position. Its window shows the patch's Touch Panel, and every touch control is an automatable parameter in Live.
 - **RackBridge Receiver** — VCV Rack module (12HP). Polyphonic V/OCT, gate, velocity and retrigger, wheels, and a clock generated locally from Ableton's transport, with phase locking, so it stays steady when packets arrive in bursts.
 
 - **Touch Panel**: a VCV Rack module (40HP) where you design the touchscreen page. You add, remove, drag and resize faders, knobs, buttons, toggles and XY pads on a grid, map each one to any knob, button or switch in the patch, and organize them into pages. The module serves the page to the Pi's touchscreen, and the layout is saved with the patch.
 
-RackBridge Send finds the Pi automatically (LAN broadcast). No MIDI drivers or network-MIDI setup needed.
+RackBridge Send finds Vessels automatically (LAN broadcast), and lets you pick one when there are several. No MIDI drivers or network-MIDI setup needed.
 
 ---
 
@@ -21,12 +21,37 @@ To build the module for another Rack install: `make -C vcv-receiver RACK_DIR=/pa
 
 1. In Ableton, drop **RackBridge Send** on a MIDI track as its instrument. It plays whatever Rack sends back (see [Sound back to Ableton](#sound-back-to-ableton)), and is silent otherwise.
 2. In Rack, add **RackBridge Receiver**. Make sure **STREAM** matches the plugin's *Stream* parameter (default 1).
-3. Within about a second, the green **LNK** light turns on. The plugin's *Linked* parameter shows 1.
+3. Within about a second, the green **LNK** light turns on. The plugin's *Linked* parameter shows 1, and the light next to the Vessel's name in the plugin window turns green.
 4. Arm the track (or set Monitor to *In*) to play live, or play clips.
+
+## The plugin window
+
+Open RackBridge Send's window in Live (the button at the top of the device that shows its plug-in window):
+
+- **Vessel menu** (top left): every Vessel with a Receiver on this stream that answered. Pick the one this track plays. The choice is saved with the Live set. If only one Vessel answers and none is chosen yet, the plugin uses that one by itself.
+  - Vessels are told apart by hostname and address. Every Vessel is called `vessel` until you rename it, so if you have more than one, give each its own hostname in Raspberry Pi Imager.
+  - If the chosen Vessel isn't answering, the plugin says so and sends nothing. It never switches to another one by itself.
+  - The address follows the hostname: if the Pi gets a new address from your router, the plugin finds it again.
+- **Stream** and **Return delay**: the same as the plugin's parameters.
+- **Touch area**: the patch's Touch Panel, with the same controls and pages as the Pi's touchscreen. Moving a control here moves it in Rack and on the Pi's screen, and the other way round. The number in each control's corner is its parameter in Live (see below).
+
+The window needs a Touch Panel module in the patch. Without one it says how to add it.
+
+## Automating touch controls
+
+RackBridge Send has 96 parameters for the Touch Panel: **Touch 1** to **Touch 48**, and **Touch 1 Y** to **Touch 48 Y** for the second axis of XY pads. Touch *N* is the control numbered *N* in the window (its slot in the Touch Panel). Moving a control doesn't change its number, so an automation lane stays with its control.
+
+- **Record automation** like any plugin knob: arm automation recording in Live and move controls in the plugin window, or move them in Live's device view.
+- **Touches on the Pi's screen** move Live's parameter too, so you can see them. Whether Live records them depends on Live: it records changes made in the plugin window and in Live, not always ones that come from the plugin itself.
+- **When the plugin connects**, Live's parameters take Rack's current values. A new plugin, or a Live set opened later, never resets the patch's knobs to the plugin's defaults.
+- **Automation plays into Rack**: a parameter only moves the Rack knob mapped to that control. Controls with nothing mapped do nothing.
+- **If you delete a control and add another**, the new one can take the free slot and with it the old control's automation lane. Check the number in the corner.
+
+To see the touch parameters in Live's device view, click **Configure** on the device and move controls in the plugin window.
 
 For more than one track, give each plugin its own Stream number (1–16) and add one Receiver per stream. Each stream uses UDP port `47000 + stream − 1`.
 
-**If it doesn't link:** your PC might have several network adapters (VPN, Hyper-V, etc.), and the broadcast goes out the wrong one. Set the plugin's *Manual IP 1–4* parameters to the Pi's address, e.g. 192 / 168 / 1 / 50. Setting them all to 0 switches back to auto-discovery.
+**If it doesn't link:** your PC might have several network adapters (VPN, Hyper-V, etc.), and the broadcast goes out the wrong one. Set the plugin's *Manual IP 1–4* parameters to the Pi's address, e.g. 192 / 168 / 1 / 50. A manual address wins over the Vessel menu. Setting them all to 0 switches back to auto-discovery.
 
 ## Touch Panel (designing the touch page)
 

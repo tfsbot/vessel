@@ -1,6 +1,7 @@
 #!/bin/bash
 # Vessel: streams the "Vessel Listen (browser)" output to web browsers, so you can hear
 # Rack without an audio interface. Open http://<the Pi>:LISTEN_PORT and press Listen.
+# When the patch has a Touch Panel module, the page shows its controls too.
 #
 # Started by the desktop session (/etc/xdg/labwc/autostart), because it records from the
 # user's PipeWire. Logs are in ~/.config/vessel/.
@@ -8,6 +9,7 @@ set -u
 VESSEL=/opt/vessel
 CONF="$HOME/.config/vessel"
 LISTEN_PORT=9081
+TOUCH_PORT=9080
 source /etc/vessel/vessel.conf
 [ -f "$CONF/vessel.conf" ] && source "$CONF/vessel.conf"
 
@@ -21,7 +23,7 @@ flock -n 9 || exit 0
 
 while true; do
 	echo "$(date) starting on port $LISTEN_PORT"
-	python3 -u "$VESSEL/share/vessel-listen.py" --port "$LISTEN_PORT" --page "$VESSEL/share/listen.html"
+	python3 -u "$VESSEL/share/vessel-listen.py" --port "$LISTEN_PORT" --touch-port "$TOUCH_PORT" --page "$VESSEL/share/listen.html"
 	echo "$(date) exited with code $?, restarting"
 	sleep 3
 done

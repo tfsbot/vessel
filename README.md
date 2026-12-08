@@ -103,6 +103,8 @@ You can hear Rack on your computer or phone, over the network:
 
 The sound arrives about a tenth of a second late. That's fine for hearing a patch, but not for playing in time with it. It carries audio only, not CV. A Pi 4 can also play through its own headphone jack: choose it from Audio 2's device list.
 
+If the patch has a **Touch Panel** (next section), the Listen page shows its controls under the Listen button, so a phone or tablet can play the patch and hear it.
+
 ## Design the touchscreen
 
 1. Add the **Touch Panel** module (RackBridge) to your patch. Use one per patch. The touchscreen switches from the welcome page to your touch page.
@@ -129,6 +131,9 @@ The layout is saved with your patch. Phones and tablets can open the same page a
 3. Rescan plug-ins in Ableton (**Preferences → Plug-ins → Rescan**).
 4. Put **RackBridge Send** on a MIDI track as its instrument.
 5. Add **RackBridge Receiver** in Rack. New patches already have one. Its **LNK** light comes on within a second.
+6. Open the plugin's window. With more than one Vessel on your network, choose this track's Vessel from the menu at the top left. Give each Vessel its own hostname in Raspberry Pi Imager so you can tell them apart.
+
+The plugin window also shows the patch's **Touch Panel**, and every touch control is an automatable parameter in Live (**Touch 1**, **Touch 2**, …), so you can record and play back moves on your patch.
 
 The Receiver gives you:
 - Polyphonic V/OCT, gate, velocity and retrigger

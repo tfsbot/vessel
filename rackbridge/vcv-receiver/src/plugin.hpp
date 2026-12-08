@@ -1,11 +1,16 @@
 #pragma once
 #include <rack.hpp>
+#include <atomic>
 
 using namespace rack;
 
 extern Plugin* pluginInstance;
 extern Model* modelTouchPanel;
 extern Model* modelReceiver;
+
+// Port of the Touch Panel page in this patch (0 = none). The Receiver tells the plugin in
+// Ableton, so it can show and automate the touch controls.
+extern std::atomic<int> gTouchPort;
 
 // Panel text drawn with the Rack UI font (so no text-to-path SVG work is needed).
 struct PanelLabel : widget::Widget {

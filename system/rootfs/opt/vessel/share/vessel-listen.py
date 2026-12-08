@@ -3,6 +3,8 @@
 
 Serves listen.html at / and the sound over a WebSocket at /ws, as 16-bit stereo PCM at
 48 kHz in 20 ms pieces. It records (with pw-record) only while a browser is listening.
+/touch says whether a Touch Panel module is serving its page on this Pi, so the Listen page
+can show the touch controls too.
 Python standard library only. Started by vessel-listen.
 """
 import argparse
@@ -28,6 +30,38 @@ CAPTURE_CMD = [
           "node.description = \"Vessel browser stream\" }",
     "-",
 ]
+
+
+class TouchProbe:
+    """Whether the Touch Panel page answers on this Pi (checked at most every 2 s)."""
+
+    def __init__(self, port):
+        self.port = port
+        self.up = False
+        self.checked = 0.0
+
+    async def check(self):
+        if not self.port:
+            return False
+        if time.monotonic() - self.checked < 2.0:
+            return self.up
+        self.checked = time.monotonic()
+        up = False
+        try:
+            r, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", self.port), 1.0)
+            try:
+                w.write(b"HEAD / HTTP/1.0\r\n\r\n")
+                await w.drain()
+                line = await asyncio.wait_for(r.readline(), 1.0)
+                up = line.startswith(b"HTTP/1.") and b" 200" in line
+            finally:
+                w.close()
+        except (OSError, asyncio.TimeoutError):
+            up = False
+        if up != self.up:
+            log("Touch Panel page", "is up" if up else "is gone", "on port", self.port)
+        self.up = up
+        return up
 
 
 def log(*a):
@@ -130,7 +164,7 @@ async def read_ws(reader):
             return
 
 
-def make_handler(hub, page):
+def make_handler(hub, page, touch):
     async def handle(reader, writer):
         try:
             head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), 10)
@@ -168,6 +202,11 @@ def make_handler(hub, page):
                     closed.cancel()
                     hub.remove(q)
                     log("listener left:", peer[0] if peer else "?")
+            elif path == "/touch":
+                body = json.dumps({"port": touch.port, "up": await touch.check()}).encode()
+                writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n"
+                             b"Cache-Control: no-store\r\nConnection: close\r\nContent-Length: "
+                             + str(len(body)).encode() + b"\r\n\r\n" + body)
             elif path in ("/", "/index.html", "/listen"):
                 with open(page, "rb") as f:
                     body = f.read()
@@ -189,13 +228,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=9081)
     ap.add_argument("--page", default="/opt/vessel/share/listen.html")
+    ap.add_argument("--touch-port", type=int, default=9080, help="the Touch Panel's port (0 = don't show touch controls)")
     ap.add_argument("--capture", help="command that writes raw s16le stereo 48 kHz to stdout (for testing)")
     a = ap.parse_args()
     cmd = a.capture.split() if a.capture else CAPTURE_CMD
     hub = Hub(cmd)
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    server = loop.run_until_complete(asyncio.start_server(make_handler(hub, a.page), port=a.port))
+    server = loop.run_until_complete(asyncio.start_server(make_handler(hub, a.page, TouchProbe(a.touch_port)), port=a.port))
     log("listening on port", a.port)
     try:
         loop.run_until_complete(server.serve_forever())

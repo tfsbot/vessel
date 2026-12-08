@@ -151,6 +151,8 @@ struct TouchPanel : Module {
 	}
 
 	~TouchPanel() override {
+		int mine = port;
+		gTouchPort.compare_exchange_strong(mine, 0);
 		server.stop();
 		for (int i = 0; i < NUM_HANDLES; ++i) APP->engine->removeParamHandle(&handles[i]);
 	}
@@ -346,6 +348,7 @@ struct TouchPanel : Module {
 			server.start(port, html);
 			serverStarted = true;
 		}
+		if (!server.listenFailed) gTouchPort = port;
 
 		if (learning >= 0) {
 			ParamWidget* tp = APP->scene->rack->getTouchedParam();
