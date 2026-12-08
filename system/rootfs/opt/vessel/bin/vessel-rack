@@ -1,7 +1,7 @@
 #!/bin/bash
 # Vessel: runs VCV Rack on its own screen, which only VNC can see, and keeps it running.
 #
-# Started by the desktop session (~/.config/labwc/autostart). The touchscreen shows the
+# Started by the desktop session (/etc/xdg/labwc/autostart). The touchscreen shows the
 # Touch Panel page instead (vessel-touch). Logs are in ~/.config/vessel/.
 set -u
 VESSEL=/opt/vessel
@@ -26,6 +26,10 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 unset WAYLAND_DISPLAY DISPLAY WAYLAND_SOCKET
 
 "$VESSEL/bin/vessel-vnc-password" --init
+
+# Rack's defaults for Vessel (no cursor lock, one engine thread, 30 frames per second), only
+# if the user has no settings yet: after that, Rack's own menus change them.
+[ -f "$USER_DIR/settings.json" ] || cp "$VESSEL/share/rack-settings.json" "$USER_DIR/settings.json"
 
 # Rack loads plugins only from the user's folder. Copy the image's plugin packages there
 # on first start, and again after an update brings new ones; Rack unpacks them itself.

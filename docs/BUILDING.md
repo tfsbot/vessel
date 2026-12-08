@@ -90,10 +90,10 @@ as is, and `system/customize.sh` runs inside the image:
 |---|---|
 | Rack, the plugins, and the Vessel scripts | `/opt/vessel` (the scripts are in `/opt/vessel/bin`) |
 | Settings | `/etc/vessel/vessel.conf` |
-| A new user's desktop session runs `vessel-screen`, `vessel-rack` (Rack on a VNC-only TigerVNC screen), `vessel-touch` (the touch page in a full-screen browser) and `vessel-listen` (streams the Vessel Listen output to browsers) | `/etc/skel/.config/labwc/autostart` |
-| Pi OS's desktop, taskbar and kanshi don't start (labwc runs this list too) | `/etc/xdg/labwc/autostart`, written by `customize.sh` |
+| The desktop session runs `vessel-screen`, `vessel-rack` (Rack on a VNC-only TigerVNC screen), `vessel-touch` (the touch page in a full-screen browser) and `vessel-listen` (streams the Vessel Listen output to browsers) | `/etc/xdg/labwc/autostart`, written by `customize.sh`. Not `/etc/skel`: Imager's settings rename the image's existing user, so a new home folder is never made from it |
+| Pi OS's desktop, taskbar and kanshi don't start | the same list |
 | A portrait touchscreen (Touch Display 2) is turned landscape; `SCREEN_ROTATE` overrides it | `/opt/vessel/bin/vessel-screen` |
-| Rack defaults: no cursor lock, one engine thread, 30 frames per second | `/etc/skel/.local/share/Rack2/settings.json` |
+| Rack defaults: no cursor lock, one engine thread, 30 frames per second, copied in by `vessel-rack` if the user has no Rack settings yet | `/opt/vessel/share/rack-settings.json` |
 | A virtual output, "Vessel Listen (browser)", that Rack's Audio modules can choose | `/etc/pipewire/pipewire.conf.d/50-vessel-listen.conf` |
 | Realtime audio limits | `/etc/security/limits.d/95-vessel-audio.conf` |
 | CPU at full speed | `vessel-cpu-performance.service` |

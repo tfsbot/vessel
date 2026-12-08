@@ -37,6 +37,10 @@ write_welcome
 ( while sleep 5; do write_welcome; done ) &
 
 CHROME="$(command -v chromium-browser || command -v chromium)"
+if [ -z "$CHROME" ]; then
+	echo "$(date) Chromium is not installed, so the touchscreen can't show anything"
+	exit 1
+fi
 while true; do
 	"$CHROME" --kiosk "file://$CONF/welcome.html" \
 		--ozone-platform=wayland --touch-events=enabled \

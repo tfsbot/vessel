@@ -5,11 +5,18 @@ set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update
+# An old Raspberry Pi add-on for Chromium, no longer offered by Raspberry Pi's package source,
+# owns files that Debian's chromium package also installs, so the install below would fail.
+if dpkg -s rpi-chromium-mods >/dev/null 2>&1; then
+	apt-get purge -y rpi-chromium-mods
+fi
 # TigerVNC's X server (Rack's VNC screen) and its password tool, a minimal window manager,
-# zenity (Rack's file dialogs), and the audio libraries Rack links to.
+# zenity (Rack's file dialogs), the audio libraries Rack links to, and Chromium for the
+# touchscreen's pages (the Pi OS image Vessel starts from has none installed).
 apt-get install -y --no-install-recommends \
 	tigervnc-standalone-server tigervnc-tools matchbox-window-manager x11-utils zenity \
-	libjack-jackd2-0 libpulse0
+	libjack-jackd2-0 libpulse0 chromium
+command -v chromium >/dev/null
 apt-get clean
 rm -rf /var/lib/apt/lists/*
 
@@ -22,15 +29,24 @@ fi
 
 chmod 755 /opt/vessel/bin/*
 
-# Pi OS starts labwc with -m, so it runs this system list as well as each user's own
-# ~/.config/labwc/autostart (Vessel's, from /etc/skel). Keep the background helpers
-# (lxsession-xdg-autostart) but not the Pi OS desktop and taskbar: they would sit hidden
-# behind the touch page using CPU and memory. Nor kanshi: vessel-screen turns the screen.
-cat > /etc/xdg/labwc/autostart <<'EOF'
+# The desktop session's startup list. Pi OS starts labwc with -m, so it runs this system list
+# and then each user's own ~/.config/labwc/autostart, if there is one. Vessel's programs go
+# here rather than in /etc/skel: Imager's settings rename the image's existing user instead
+# of creating a new one, so /etc/skel is never copied to that user's home folder.
+# Keep the background helpers (lxsession-xdg-autostart) but not the Pi OS desktop and
+# taskbar: they would sit hidden behind the touch page using CPU and memory. Nor kanshi:
+# vessel-screen turns the screen. vessel-rack, vessel-touch and vessel-listen each run only
+# once, so a user list that starts them too does no harm.
+cat > /etc/xdg/labwc/autostart <<'EOF2'
 # Vessel: Pi OS's desktop (pcmanfm-pi), taskbar (wf-panel-pi) and kanshi are left out.
-# See ~/.config/labwc/autostart for what Vessel starts.
 /usr/bin/lxsession-xdg-autostart
-EOF
+# The touchscreen shows the Touch Panel page, and Rack runs on its own screen that only VNC
+# can see. vessel-screen turns the touchscreen first, so it runs before the others.
+/opt/vessel/bin/vessel-screen
+/opt/vessel/bin/vessel-rack &
+/opt/vessel/bin/vessel-touch &
+/opt/vessel/bin/vessel-listen &
+EOF2
 ln -sf /opt/vessel/bin/vessel-vnc-password /usr/local/bin/vessel-vnc-password
 
 systemctl enable vessel-cpu-performance.service

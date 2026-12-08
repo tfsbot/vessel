@@ -14,7 +14,7 @@
 #
 # Env: IMAGE_URL_BASE  where the image and icon will be downloadable from, for os_list.json
 #                      (default: this version's GitHub release)
-#      EXTRA_MB        space added to the root partition (default 1536)
+#      EXTRA_MB        space added to the root partition (default 2048)
 #      DELETE_BASE=1   delete the downloaded Pi OS image once unpacked (saves disk on CI)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,7 +24,7 @@ OUT="$ROOT/out"
 CACHE="${CACHE:-$ROOT/cache}"
 WORK="$ROOT/work/image"
 SOFTWARE="$OUT/vessel-software.tar"
-EXTRA_MB="${EXTRA_MB:-1536}"
+EXTRA_MB="${EXTRA_MB:-2048}"
 IMAGE_URL_BASE="${IMAGE_URL_BASE:-https://github.com/tfsbot/vessel/releases/download/$VERSION}"
 NAME="vessel-$VERSION"
 IMG="$WORK/$NAME.img"

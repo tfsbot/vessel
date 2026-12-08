@@ -1,7 +1,7 @@
 #!/bin/bash
 # Vessel: turns the touchscreen the right way round.
 #
-# Run by the desktop session (~/.config/labwc/autostart) before the touch page starts.
+# Run by the desktop session (/etc/xdg/labwc/autostart) before the touch page starts.
 # SCREEN_ROTATE in vessel.conf says how: "auto" turns a portrait screen (the Touch
 # Display 2) to landscape and leaves a landscape screen (the original 7-inch display, an
 # HDMI monitor) as it is. normal, 90, 180 or 270 turn every screen that way.

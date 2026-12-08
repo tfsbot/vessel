@@ -1,7 +1,0 @@
-# Vessel: the touchscreen shows the Touch Panel page, and Rack runs on its own screen that
-# only VNC can see. The Vessel image also trims Pi OS's own list (/etc/xdg/labwc/autostart)
-# so the Pi OS desktop and taskbar don't start; labwc runs both lists.
-/opt/vessel/bin/vessel-screen
-/opt/vessel/bin/vessel-rack &
-/opt/vessel/bin/vessel-touch &
-/opt/vessel/bin/vessel-listen &
