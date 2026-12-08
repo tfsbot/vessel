@@ -15,6 +15,16 @@ A Pi 4 wants **5.1 V at 3 A** over USB-C; the official 15 W supply is the simple
 
 The Pi 4 has about half the CPU of a Pi 5, and Vessel draws Rack's VNC screen on the CPU. Keep patches smaller, watch Rack's CPU meter, and close the VNC viewer when you're playing.
 
+How much fits, measured on a 4 GB Pi 4 with the touchscreen running. Each test voice was five Fundamental modules (LFO, VCO, VCF, ADSR, VCA), playing through PulseAudio to an output like Vessel Listen at 48 kHz with block size 1024. Not yet measured with the ES-8. Lighter modules fit more; the VCF is one of the heavier ones.
+
+| Rack's engine threads (Engine menu) | Plays without dropouts | Drops out at |
+|---|---|---|
+| 1 (Vessel's default) | 10 voices, about 50 modules | 12 voices |
+| 2 | about 11 voices | 12 voices |
+| 3 | about 14 voices | 16 voices |
+
+Extra threads help less than you'd expect, because each one keeps a whole CPU core busy and the Pi 4 has four, shared with the VNC screen and the touchscreen.
+
 ### Powering the Pi from your Eurorack case
 
 - **The +5 V rail is rarely enough.** Many cases have no +5 V rail, or only a few hundred mA, which isn't enough. For example, Tiptop Zeus rails are about 170–300 mA at 5 V.
