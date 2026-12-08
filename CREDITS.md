@@ -17,6 +17,9 @@ Vessel runs [VCV Rack](https://vcvrack.com/) Free, copyright © VCV, under the
 - **Remote control service:** a remote control service for the touch page.
 - **ES-8 module:** an ES-8 module in Core.
 - **Cursor lock off by default:** dragged knobs didn't turn over VNC or on a touchscreen.
+- **No VCV Library:** the Library menu, VCV account login, plugin and Rack update checks,
+  and the links to the VCV Library are removed, because the Library has no builds for the
+  Pi.
 
 "VCV" and the VCV logo are trademarks of VCV. Vessel is not made or endorsed by VCV.
 Rack's own license summary, including its third-party libraries, is in

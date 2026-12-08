@@ -176,7 +176,7 @@ Vessel includes Rack's VCV Free modules and these open-source plugins:
 - Frozen Wasteland
 - PackOne
 
-Rack's plugin Library can't install plugins on the Pi, because the VCV Library has no builds for the Pi's processor. To add an open-source plugin, add it to [plugins.txt](plugins.txt) and build Vessel yourself ([docs/BUILDING.md](docs/BUILDING.md)). Commercial plugins only work once their developers release a Linux ARM64 build.
+Vessel's Rack has no Library menu and no VCV account login. The VCV Library has no builds for the Pi's processor, so it couldn't install anything there anyway. When a patch uses modules that aren't installed, Rack lists them. To add an open-source plugin, add it to [plugins.txt](plugins.txt) and build Vessel yourself ([docs/BUILDING.md](docs/BUILDING.md)). Commercial plugins only work once their developers release a Linux ARM64 build.
 
 ## Known issues
 
