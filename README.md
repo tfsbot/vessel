@@ -20,6 +20,18 @@ These are renders of the [3D-printable panels](hardware/eurorack-panel/README.md
 
 Vessel is free and open source. It's not made by or affiliated with VCV.
 
+## Three ways to use it
+
+You don't need everything. Start with just a Pi and add the rest when you want it:
+
+| | You need | What you get |
+|---|---|---|
+| **Rack on a Pi** | A Pi | Patch over VNC from your computer, and hear it [in a browser](#no-audio-interface-listen-in-a-browser) (or a Pi 4's headphone jack). No case, no audio interface, no touchscreen. |
+| **A Rack module in your case** | A Pi and an audio interface such as the ES-8 | Rack's cables reach the jacks in your case: audio, CV, gates and clocks. A prototyping module you program from your computer, behind a blank panel or anywhere in the case. |
+| **The full instrument** | A Pi, an audio interface and a touchscreen | All of the above, plus a page of controls you design, on a touchscreen in your case. |
+
+Without a touchscreen, there's no welcome page to read the VNC password from: turn on SSH in Imager and get it as described in [Patch over VNC](#patch-over-vnc).
+
 ---
 
 ## What you need
@@ -29,7 +41,7 @@ Vessel is free and open source. It's not made by or affiliated with VCV.
 | **Raspberry Pi 5** | 4 GB or 8 GB. A **Raspberry Pi 4** with 4 GB or more also works, for smaller patches: it has about half the CPU. |
 | **Power supply** | The official Raspberry Pi USB-C supply: 27 W (5 V / 5 A) for a Pi 5, 15 W (5.1 V / 3 A) for a Pi 4. Phone chargers aren't enough. To power the Pi from your case, see [docs/HARDWARE.md](docs/HARDWARE.md). |
 | **microSD card** | 16 GB or larger, a fast one (A2) |
-| **Audio interface** | An [Expert Sleepers ES-8](https://www.expert-sleepers.co.uk/es8.html), which has its own Rack module. Any class-compliant USB audio interface works through Rack's Audio modules; for CV it needs DC-coupled outputs. |
+| **Audio interface** (optional) | An [Expert Sleepers ES-8](https://www.expert-sleepers.co.uk/es8.html), which has its own Rack module. Any class-compliant USB audio interface works through Rack's Audio modules; for CV it needs DC-coupled outputs. |
 | **Touchscreen** (optional) | Raspberry Pi Touch Display 2 (5" or 7"), which Vessel turns landscape, or the original Raspberry Pi 7" Touch Display (800 × 480). |
 | **A computer** | On the same network, with a VNC viewer such as [RealVNC Viewer](https://www.realvnc.com/en/connect/download/viewer/) (free). Ableton Live is optional. |
 
@@ -46,16 +58,24 @@ Vessel is free and open source. It's not made by or affiliated with VCV.
    - **Hostname:** for example `vessel`. You'll connect to `vessel.local`.
    - **Username and password:** for the Pi itself.
    - **Wi-Fi:** your network and country. Not needed if you use an Ethernet cable, which is also more reliable for Ableton timing.
-   - **SSH:** optional, for advanced settings.
-5. Write the card, put it in the Pi, connect the ES-8 and the screen, and power it on.
+   - **SSH:** turn it on if you have no touchscreen: it's how you get the VNC password. Otherwise optional, for advanced settings.
+5. Write the card, put it in the Pi, connect the ES-8 and the screen if you have them, and power it on.
 
-The first start takes a few minutes. When it's ready, the touchscreen shows a welcome page with the Pi's address and a **VNC password**.
+The first start takes a few minutes. When it's ready, the touchscreen shows a welcome page with the Pi's address and a **VNC password**. No touchscreen? Get the password over SSH instead: see [Patch over VNC](#patch-over-vnc).
 
 ## Patch over VNC
 
 1. Open your VNC viewer and connect to the address on the welcome page (for example `vessel.local`).
-2. Enter the VNC password from the welcome page.
+2. Enter the VNC password from the welcome page, or from `vessel-vnc-password --show` over SSH if you have no touchscreen.
 3. You'll see Rack, full screen. Patch as usual.
+
+**No touchscreen? Getting the password over SSH.** Your computer already has SSH: on Windows, open PowerShell; on a Mac or Linux, open Terminal. Then run this, with the username you chose in Imager and your Pi's name:
+
+```
+ssh USERNAME@vessel.local vessel-vnc-password --show
+```
+
+The first time, type `yes` to trust the Pi, then your Pi password. It prints the 8-character VNC password. If `vessel.local` isn't found, try the name without `.local`, or the Pi's IP address from your router's list of devices. If SSH says "connection refused", SSH wasn't turned on in Imager: write the card again with it on.
 
 Rack's screen is drawn by the Pi's CPU, so keep it at the default 30 frames per second (**View → Frame rate**). Rack keeps running when you close the viewer.
 
