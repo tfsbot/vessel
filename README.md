@@ -2,6 +2,8 @@
 
 **VCV Rack, living in your Eurorack case.**
 
+![A Vessel panel with a 5-inch touchscreen in a two-row Eurorack case, among other modules and patch cables](hardware/eurorack-panel/in-case/case-landscape-wide.jpg)
+
 Vessel turns a Raspberry Pi 5 (or a Pi 4) into a Eurorack instrument that runs [VCV Rack](https://vcvrack.com/):
 
 - **Patch from your computer.** Rack runs on the Pi; you see and edit it over the network with a VNC viewer, without unscrewing anything from your case.
@@ -9,6 +11,12 @@ Vessel turns a Raspberry Pi 5 (or a Pi 4) into a Eurorack instrument that runs [
 - **Real voltages.** With an Expert Sleepers ES-8, Rack's cables go straight to jacks in your case: audio, CV, gates and clocks, in both directions.
 - **MIDI and clock from Ableton Live.** The RackBridge Send plugin streams notes, tempo and transport from Ableton to the Pi over your network, sample-accurately.
 - **Built to survive a gig.** It starts by itself when powered on, reloads your patch after a power cut, and restarts Rack if it ever crashes.
+
+| 5-inch, portrait (24 HP) | 5-inch, landscape (30 HP) | Original 7-inch, with a Pi 4 (42 HP) |
+|---|---|---|
+| ![5-inch portrait panel in a case](hardware/eurorack-panel/in-case/case-portrait-hero.jpg) | ![5-inch landscape panel in a case](hardware/eurorack-panel/in-case/case-landscape-hero.jpg) | ![7-inch panel in a case](hardware/eurorack-panel/in-case/case-orig7-hero.jpg) |
+
+These are renders of the [3D-printable panels](hardware/eurorack-panel/README.md), showing the Touch Panel page on each screen. The other modules are made-up stand-ins.
 
 Vessel is free and open source. It's not made by or affiliated with VCV.
 
@@ -32,7 +40,7 @@ Vessel is free and open source. It's not made by or affiliated with VCV.
    ```
    https://github.com/tfsbot/vessel/releases/latest/download/os_list.json
    ```
-   (Or download `vessel-<version>.img.xz` from the [latest release](https://github.com/tfsbot/vessel/releases/latest), and choose **Use custom** as the operating system in Imager.)
+   Use this list rather than downloading the `.img.xz` and choosing **Use custom**: Imager only offers its settings (user, Wi-Fi, SSH) for images from a list that says the image supports them, so with **Use custom** they're greyed out.
 3. Choose your **Raspberry Pi 5** or **Raspberry Pi 4** as the device and **Vessel** as the operating system, then pick your SD card.
 4. **When Imager asks to customize the OS, say yes**, and set:
    - **Hostname:** for example `vessel`. You'll connect to `vessel.local`.
@@ -70,7 +78,8 @@ Another interface? Use Rack's **Audio-8** or **Audio-16** module and pick the de
 You can hear Rack on your computer or phone, over the network:
 
 1. In Rack, add an **Audio 2** module (or use any Audio module). From its menu choose the **PulseAudio** driver and the **Vessel Listen (browser)** device.
-2. On your computer or phone, open `http://vessel.local:9081` and press **Listen**.
+2. In the same menu, set the **block size to 1024**. Smaller blocks drop out, even with an empty patch.
+3. On your computer or phone, open `http://vessel.local:9081` and press **Listen**.
 
 The sound arrives about a tenth of a second late. That's fine for hearing a patch, but not for playing in time with it. It carries audio only, not CV. A Pi 4 can also play through its own headphone jack: choose it from Audio 2's device list.
 

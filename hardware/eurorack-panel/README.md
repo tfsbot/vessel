@@ -5,6 +5,18 @@ Two 3D-printable Eurorack panels hold a touchscreen and the Pi in your case:
 - **[5-inch Touch Display 2 + Raspberry Pi 5](#5-inch-touch-display-2)**: 24 HP portrait or 30 HP landscape.
 - **[Original 7-inch Touch Display + Raspberry Pi 4](#7-inch-touch-display-original)**: 42 HP, landscape.
 
+## In a case
+
+These are renders, not photos. Each one uses the panel's real model from `stl/` and the Touch Panel page as it looks on that screen. The other modules and the case are made-up stand-ins, and the panels haven't been printed and fitted yet.
+
+| | Close up | The whole case |
+|---|---|---|
+| **5-inch, portrait (24 HP)** | ![5-inch portrait panel in a case, close up](in-case/case-portrait-hero.jpg) | ![5-inch portrait panel in a two-row case](in-case/case-portrait-wide.jpg) |
+| **5-inch, landscape (30 HP)** | ![5-inch landscape panel in a case, close up](in-case/case-landscape-hero.jpg) | ![5-inch landscape panel in a two-row case](in-case/case-landscape-wide.jpg) |
+| **Original 7-inch (42 HP)** | ![7-inch panel in a case, close up](in-case/case-orig7-hero.jpg) | ![7-inch panel in a two-row case](in-case/case-orig7-wide.jpg) |
+
+To render them again, see [tools/case-scene](tools/case-scene/README.md).
+
 ## 5-inch Touch Display 2
 
 This is a 3D-printable Eurorack panel. It holds the Raspberry Pi Touch Display 2 (5-inch) on the front and a Raspberry Pi 5 on the back. The display screws onto the panel through its four corner mounting points, using the M2.5 screws that come with it.
