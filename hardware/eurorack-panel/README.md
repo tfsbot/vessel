@@ -1,9 +1,10 @@
 # Eurorack panels
 
-Two 3D-printable Eurorack panels hold a touchscreen and the Pi in your case:
+3D-printable Eurorack panels that hold the Pi in your case:
 
 - **[5-inch Touch Display 2 + Raspberry Pi 5](#5-inch-touch-display-2)**: 24 HP portrait or 30 HP landscape.
 - **[Original 7-inch Touch Display + Raspberry Pi 4](#7-inch-touch-display-original)**: 42 HP, landscape.
+- **[No screen, Raspberry Pi 4 or 5](#no-screen)**: 14 HP. For a Pi with an ES-8 and no touchscreen: a Rack module you patch over VNC.
 
 ## In a case
 
@@ -180,3 +181,65 @@ Vessel leaves this display's picture as it is (it's already landscape). In the T
 | `ribs`, `label`, `panel_t`, `rail_clear` | As for the 5-inch panel. |
 
 When you render, the console lists the panel size, where the glass sits, how close the rail screws are, what's behind the panel near the rails, and the screw depths. If something won't fit, it prints a warning.
+
+## No screen
+
+For "a Rack module in your case": a Raspberry Pi 4 or 5 behind a 14 HP panel, with an ES-8 (or another audio interface) elsewhere in the case. You patch over VNC from your computer. The Pi lies flat on four standoffs, components facing into the case and its USB/Ethernet end pointing down. Nothing behind the panel goes into the rail zones, and the build is about 34 mm deep plus cables, so it fits most skiffs.
+
+**Ready to print:** [`stl/vessel-panel-pi.stl`](stl/vessel-panel-pi.stl). The Pi 4 and Pi 5 have the same board outline and mounting holes, so the same print fits both. The model is [`vessel-panel-pi.scad`](vessel-panel-pi.scad):
+
+```
+openscad -o stl/vessel-panel-pi.stl vessel-panel-pi.scad
+```
+
+| Back, with a Pi 5 | Front |
+|---|---|
+| ![](render-pi-back.png) | ![](render-pi-front.png) |
+
+### How it fits
+
+- **Width:** the Pi is 56 mm wide and the panel 70.8 mm. The Pi sits to one side, so its power edge (USB-C and HDMI) has 10.8 mm of room for a right-angle USB-C plug. The other side has 2.8 mm.
+- **Height:** the microSD end stops where the top rail zone starts. That leaves 28 mm below the USB and Ethernet ports to the edge of the row.
+- **Depth:** about 34 mm behind the panel front with the 12 mm standoffs, plus the plugs. The Pi 5's Active Cooler fits: it's lower than the USB ports.
+- **Air:** slots in the panel let air reach the underside of the Pi.
+
+### Printing
+
+- **Material:** PETG, ASA or ABS. PLA can sag over time next to a warm Pi.
+- **Orientation:** front face down, no supports. 0.2 mm layers, 4 walls, at least 30% infill.
+
+### What you need
+
+- **The panel:** your print.
+- **Pi screws:** 4 × M2.5 × 8–10 mm. They cut their own thread into the printed standoffs. For M2.5 heat-set inserts, set `pi_pilot_d = 3.6`.
+- **Rail screws:** 4 × M3 × 6 mm, plus nylon washers if you have them.
+- **Power:** a right-angle USB-C cable (the plug turns along the edge of the Pi), from the Pi's own power supply. See [Power](../../docs/HARDWARE.md#power).
+- **USB to the ES-8:** a short USB cable, ideally with a right-angle USB-A plug at the Pi end. The ES-8's USB socket is on its back.
+
+### Assembly
+
+1. Put the microSD card in the Pi first: once the Pi is on the panel, the slot faces the panel.
+2. Screw the Pi onto the standoffs, components facing away from the panel, USB/Ethernet end at the bottom.
+3. Plug in the power cable and the USB cable to the ES-8.
+4. Screw the panel onto the rails.
+
+### In a metal case
+
+Not yet measured with this panel; these are what to expect.
+
+- **Wi-Fi:** an aluminium or steel case blocks most of the Pi's Wi-Fi. The printed panel itself lets the signal through, so the front of the case is its way out. A case with a closed lid, or one in a metal rack, may leave you with a weak link. If VNC is slow or drops, use the Pi's Ethernet port instead (it's at the bottom of the Pi, inside the case), or a USB Wi-Fi adapter with an antenna outside the case.
+- **Noise:** the Pi is a busy digital circuit next to analog modules. Most of its noise travels on power and ground, not through the air. A separate USB-C supply is the quietest way to power the Pi. If you power it from your case, follow [Powering the Pi from your Eurorack case](../../docs/HARDWARE.md#powering-the-pi-from-your-eurorack-case). If you hear a whine that follows what the Pi is doing, try a ferrite clip on the USB cable to the ES-8, or move the Pi further from sensitive modules such as VCOs and filters.
+- **Shielding is a trade-off:** a grounded metal sheet behind the panel would contain the Pi's noise, but it also blocks Wi-Fi. Try without it first.
+
+### Options
+
+| Option | What it does |
+|---|---|
+| `hp` | Panel width in HP (14). |
+| `pi_usb_end` | Which way the Pi's USB end points: `bottom` or `top`. |
+| `pi_model` | 4 or 5: only changes the preview and the notes in the console. |
+| `power_room` | Room between the Pi's power edge and the panel edge (12 mm), for the USB-C plug. |
+| `vents` | Air slots in front of the Pi. |
+| `pi_standoff`, `pi_pilot_d`, `ribs`, `label`, `panel_t`, `rail_clear` | As for the 5-inch panel. |
+
+When you render, the console lists the panel size and the room for the plugs. It also lists how close the standoffs and the microSD card come to the rails, and the depth. If something won't fit, it prints a warning.

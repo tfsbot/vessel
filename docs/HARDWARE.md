@@ -54,9 +54,12 @@ interface, use Rack's Audio-8 or Audio-16 module.
 
 - Ethernet is best for Ableton timing (RackBridge) and for VNC.
 - Vessel turns Wi-Fi power saving off, which helps a lot on Wi-Fi.
+- A metal case blocks most of the Pi's Wi-Fi. A plastic panel in front of the Pi lets it out. If the link is weak, use Ethernet or a USB Wi-Fi adapter with its antenna outside the case.
 
 ## Mounting it in your case
 
 [`hardware/eurorack-panel`](../hardware/eurorack-panel) has a 3D-printable Eurorack panel for the 5-inch Touch Display 2 with the Pi 5 on its back. It comes in portrait (24 HP; the screen overhangs the 3U row) and landscape (30 HP; it fits inside the row).
 
 The same folder has a 42 HP panel for the original 7-inch Touch Display with a Pi 4 on its back. The screen sits on the front, only 0.7 mm proud, and fits inside the 3U row.
+
+For a Pi with an ES-8 and no touchscreen, there's a 14 HP panel. It holds a Pi 4 or Pi 5 flat on its back, about 34 mm deep.

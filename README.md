@@ -27,7 +27,7 @@ You don't need everything. Start with just a Pi and add the rest when you want i
 | | You need | What you get |
 |---|---|---|
 | **Rack on a Pi** | A Pi | Patch over VNC from your computer, and hear it [in a browser](#no-audio-interface-listen-in-a-browser) (or a Pi 4's headphone jack). No case, no audio interface, no touchscreen. |
-| **A Rack module in your case** | A Pi and an audio interface such as the ES-8 | Rack's cables reach the jacks in your case: audio, CV, gates and clocks. A prototyping module you program from your computer, behind a blank panel or anywhere in the case. |
+| **A Rack module in your case** | A Pi and an audio interface such as the ES-8 | Rack's cables reach the jacks in your case: audio, CV, gates and clocks. A prototyping module you program from your computer, on a [14 HP printed panel](hardware/eurorack-panel/README.md#no-screen) or anywhere in the case. |
 | **The full instrument** | A Pi, an audio interface and a touchscreen | All of the above, plus a page of controls you design, on a touchscreen in your case. |
 
 Without a touchscreen, there's no welcome page to read the VNC password from: turn on SSH in Imager and get it as described in [Patch over VNC](#patch-over-vnc).
